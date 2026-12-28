@@ -6,8 +6,8 @@
 |---|---|---|
 | Step 1 | Loader and three functions | Done, tested on Ubuntu |
 | M0 | Confirm on Fedora, git, tests | Done, tested on Fedora 45 (GCC and mingw-w64 GCC 16.2.1) |
-| M1 | Tidy structure, late failure for missing functions | Code done, tested on Fedora. `make asan` not run yet: needs `libasan libubsan` |
-| M2 | Thread and process blocks, last error | |
+| M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
+| M2 | Thread and process blocks, last error | Next |
 | M3 | Handles and files | |
 | M4 | Memory | |
 | M5 | Arguments, modules | |
