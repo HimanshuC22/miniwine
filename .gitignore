@@ -1,0 +1,5 @@
+loader
+*.exe
+*.o
+build/
+core*
