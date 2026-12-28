@@ -6,6 +6,7 @@
 #include <sys/mman.h>
 
 #include "exports.h"
+#include "thunks.h"
 
 /* ---------- The PE file format (only the parts we need) ---------- */
 
@@ -97,7 +98,21 @@ static void relocate(DataDir dir, uint64_t delta)
     }
 }
 
-static void connect_imports(DataDir dir)
+/* The import table does not say whether a name is a function or a variable. For a
+ * missing variable, such as msvcrt's _fmode, the program uses the address as data:
+ * it reads our thunk's bytes, or crashes writing to them. The warning printed here
+ * is then the only clue. */
+static void *missing_import(const char *dll, const char *name, bool strict)
+{
+    if (strict) {
+        fprintf(stderr, "miniwine: missing %s!%s\n", dll, name);
+        return NULL;
+    }
+    fprintf(stderr, "miniwine: warning: missing %s!%s\n", dll, name);
+    return make_missing_thunk(dll, name);
+}
+
+static void connect_imports(DataDir dir, bool strict)
 {
     int missing = 0;
     if (!dir.size) return;
@@ -109,24 +124,29 @@ static void connect_imports(DataDir dir)
         for (uint64_t i = 0; ; i += 8) {
             uint64_t name_ref = *(uint64_t *)at(names + i, 8);
             if (!name_ref) break;
-            if (name_ref >> 63) {
-                fprintf(stderr, "miniwine: missing %s ordinal %u\n", dll, (unsigned)(name_ref & 0xffff));
-                missing++;
-                continue;
+            char ordinal[24];
+            const char *name;
+            void *func = NULL;
+            if (name_ref >> 63) {       /* imported by number, which we never have */
+                snprintf(ordinal, sizeof ordinal, "ordinal %u", (unsigned)(name_ref & 0xffff));
+                name = ordinal;
+            } else {
+                name = string_at(name_ref + 2);             /* skip 2-byte hint */
+                func = find_export(dll, name);
             }
-            const char *name = string_at(name_ref + 2);     /* skip 2-byte hint */
-            void *func = find_export(dll, name);
+            bool found = func != NULL;
+            if (!found) func = missing_import(dll, name, strict);
             if (!func) {
-                fprintf(stderr, "miniwine: missing %s!%s\n", dll, name);
                 missing++;
                 continue;
             }
             /* The .exe calls through this table, so it now reaches our function. */
             *(void **)at(d->iat_rva + i, 8) = func;
-            TRACE("connected %s!%s\n", dll, name);
+            if (found) TRACE("connected %s!%s\n", dll, name);
         }
     }
     if (missing) die("this program needs functions we have not written yet");
+    seal_thunks();
 }
 
 /* Step 1. Read the file and check its headers. */
@@ -187,7 +207,7 @@ static void protect_sections(const Section *sec, int num_sections)
     }
 }
 
-EntryPoint load_exe(const char *path)
+EntryPoint load_exe(const char *path, bool strict)
 {
     size_t size;
     FileHeader fh;
@@ -202,7 +222,7 @@ EntryPoint load_exe(const char *path)
     map_sections(file, size, &opt, sec, fh.num_sections);
     free(file);
     relocate(opt.dirs[5], (uint64_t)image - opt.image_base);    /* step 3 */
-    connect_imports(opt.dirs[1]);                               /* step 4 */
+    connect_imports(opt.dirs[1], strict);                       /* step 4 */
     protect_sections(sec, fh.num_sections);
     free(sec);
 

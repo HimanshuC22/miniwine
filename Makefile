@@ -3,7 +3,7 @@ MINGW    = x86_64-w64-mingw32-gcc
 WINFLAGS = -Wall -Wextra -O1 -nostdlib -Wl,-e,start
 SOURCES  = $(wildcard src/*.c src/kernel32/*.c)
 HEADERS  = $(wildcard src/*.h src/kernel32/*.h)
-TESTS    = tests/hello.exe tests/reloc.exe
+TESTS    = $(patsubst %.c,%.exe,$(wildcard tests/*.c))
 
 all: loader $(TESTS)
 

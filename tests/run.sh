@@ -25,11 +25,13 @@ check_run() {
     fi
 }
 
-# check_reject NAME FILE: the loader must refuse FILE with its own message and
-# exit code 1. A crash gives 128 or more, and a timeout gives 124.
+# check_reject NAME ARGS...: given ARGS, the loader must refuse to run anything,
+# with its own message and exit code 1. A crash gives 128 or more, and a timeout
+# gives 124.
 check_reject() {
-    local name=$1 file=$2 code
-    timeout 10 ./loader "$file" > "$tmp/out" 2> "$tmp/err"
+    local name=$1 code
+    shift
+    timeout 10 ./loader "$@" > "$tmp/out" 2> "$tmp/err"
     code=$?
     if [ "$code" -ne 1 ]; then
         fail "$name" "exit code $code, expected 1"
@@ -42,6 +44,26 @@ check_reject() {
 
 check_run hello 42
 check_run reloc 7
+
+# Missing functions only matter when they are called, unless --strict is given.
+check_run unused_missing 5
+check_run call_missing 1
+if [ "$(tail -n 1 "$tmp/err")" = "miniwine: the program called KERNEL32.dll!Beep, which is not implemented" ]; then
+    pass "call_missing names the function"
+else
+    fail "call_missing names the function" "$(tail -n 1 "$tmp/err")"
+fi
+check_reject "--strict refuses a missing function" --strict tests/unused_missing.exe
+
+# wintrace reads this list, so its format matters: see docs/HANDOFF.md section 8.
+./loader --list-exports > "$tmp/exports" 2> "$tmp/err"
+if [ -s "$tmp/exports" ] && LC_ALL=C sort -c "$tmp/exports" 2> /dev/null &&
+   ! grep -qvE '^[^A-Z!]+![^!]+$' "$tmp/exports" &&
+   grep -qx 'kernel32.dll!WriteFile' "$tmp/exports"; then
+    pass "--list-exports"
+else
+    fail "--list-exports" "missing, unsorted or badly formatted"
+fi
 
 : > "$tmp/empty"
 echo "just some text" > "$tmp/text"

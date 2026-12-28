@@ -6,4 +6,7 @@
  * DLL names ignore case; function names do not. */
 void *find_export(const char *dll, const char *name);
 
+/* Prints every function as dll!name, sorted. */
+void list_exports(void);
+
 #endif

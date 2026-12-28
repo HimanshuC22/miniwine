@@ -11,7 +11,9 @@
  * This is NOT a sandbox: the .exe runs with all your permissions.
  */
 #include <stdlib.h>
+#include <string.h>
 
+#include "exports.h"
 #include "pe.h"
 #include "win.h"
 
@@ -25,10 +27,15 @@ _Noreturn void die(const char *msg)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) die("usage: ./loader program.exe");
+    if (argc == 2 && !strcmp(argv[1], "--list-exports")) {
+        list_exports();
+        return 0;
+    }
+    bool strict = argc == 3 && !strcmp(argv[1], "--strict");
+    if (argc != 2 && !strict) die("usage: ./loader [--strict] program.exe, or ./loader --list-exports");
     trace = getenv("MINIWINE_TRACE") != NULL;
 
-    EntryPoint entry = load_exe(argv[1]);
+    EntryPoint entry = load_exe(argv[argc - 1], strict);
     TRACE("jumping to entry point %p\n", (void *)entry);
     entry();
     return 0;
