@@ -7,8 +7,8 @@
 | Step 1 | Loader and three functions | Done, tested on Ubuntu |
 | M0 | Confirm on Fedora, git, tests | Done, tested on Fedora 45 (GCC and mingw-w64 GCC 16.2.1) |
 | M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
-| M2 | Thread and process blocks, last error | Next |
-| M3 | Handles and files | |
+| M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
+| M3 | Handles and files | Next |
 | M4 | Memory | |
 | M5 | Arguments, modules | |
 | M6 | Ordinary C programs | |
@@ -19,7 +19,7 @@
 - Ignores thread-local storage (TLS), delay-loaded imports, exceptions and imports by number.
 - Only missing functions are caught when used. If a missing import is a variable, such as `_fmode` in `msvcrt.dll`, the program reads the thunk's bytes as data or crashes writing to it. The import table does not say which imports are variables, so the load warning is the only clue. M6 needs real storage for these.
 - Handles are just the Linux file number plus one.
-- No `GetLastError`, and no thread block, so code that reads `gs:` will crash. This includes the start-up code of every ordinary C program.
+- The thread and process blocks hold only the fields listed in M2. Other fields read as zero, and the TLS array is NULL until M6.
 
 ---
 

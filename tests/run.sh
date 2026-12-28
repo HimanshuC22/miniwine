@@ -52,6 +52,8 @@ if [ "${1:-}" != --reject-only ]; then
 
 check_run hello 42
 check_run reloc 7
+check_run thread_block 0
+check_run last_error 0
 
 # Missing functions only matter when they are called, unless --strict is given.
 check_run unused_missing 5

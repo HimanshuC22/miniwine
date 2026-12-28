@@ -15,6 +15,9 @@ static const Export exports[] = {
     { "kernel32.dll", "GetStdHandle", my_GetStdHandle },
     { "kernel32.dll", "WriteFile",    my_WriteFile },
     { "kernel32.dll", "ExitProcess",  my_ExitProcess },
+    { "kernel32.dll", "GetLastError", my_GetLastError },
+    { "kernel32.dll", "SetLastError", my_SetLastError },
+    { "kernel32.dll", "GetCurrentThreadId", my_GetCurrentThreadId },
 };
 
 void *find_export(const char *dll, const char *name)

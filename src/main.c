@@ -6,6 +6,7 @@
  *   3. fix addresses if it could not load where it wanted (relocations)
  *   4. connect the functions it imports to our own versions
  *   5. set memory permissions and jump to the entry point
+ * Just before the jump, thread.c sets up the data Windows code finds through gs.
  * Steps 1 to 5 are in pe.c. Our versions of the functions are in kernel32/.
  *
  * This is NOT a sandbox: the .exe runs with all your permissions.
@@ -15,6 +16,7 @@
 
 #include "exports.h"
 #include "pe.h"
+#include "thread.h"
 #include "win.h"
 
 int trace;
@@ -36,6 +38,7 @@ int main(int argc, char **argv)
     trace = getenv("MINIWINE_TRACE") != NULL;
 
     EntryPoint entry = load_exe(argv[argc - 1], strict);
+    setup_thread(loaded_image());
     TRACE("jumping to entry point %p\n", (void *)entry);
     entry();
     return 0;

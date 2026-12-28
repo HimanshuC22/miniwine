@@ -240,3 +240,8 @@ EntryPoint load_exe(const char *path, bool strict)
     if (!opt.entry_rva) die("no entry point");
     return (EntryPoint)at(opt.entry_rva, 1);
 }
+
+void *loaded_image(void)
+{
+    return image;
+}

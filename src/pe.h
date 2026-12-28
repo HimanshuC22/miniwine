@@ -15,4 +15,7 @@ typedef void (WINAPI *EntryPoint)(void);
  * With strict set, they stop it from loading at all. */
 EntryPoint load_exe(const char *path, bool strict);
 
+/* Where load_exe put the .exe in memory. */
+void *loaded_image(void);
+
 #endif
