@@ -22,7 +22,17 @@ run: all
 test: all
 	./tests/run.sh
 
+# Only the tests with bad files: AddressSanitizer keeps its own data where a .exe
+# normally loads (0x140000000), so real programs may not fit.
+asan: all build/asan/loader
+	LOADER=build/asan/loader ./tests/run.sh --reject-only
+
+build/asan/loader: $(SOURCES) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(SOURCES)
+
 clean:
 	rm -f loader $(TESTS)
+	rm -rf build
 
-.PHONY: all run test clean
+.PHONY: all run test asan clean

@@ -54,6 +54,13 @@ static void *at(uint64_t rva, size_t size)
     return image + rva;
 }
 
+/* Copies a value out of the image. A corrupt file can put a table at an odd
+ * address, and C does not allow reading that through an ordinary pointer. */
+static void read_at(uint64_t rva, void *value, size_t size)
+{
+    memcpy(value, at(rva, size), size);
+}
+
 static const char *string_at(uint64_t rva)
 {
     const char *s = at(rva, 1);
@@ -81,14 +88,16 @@ static void relocate(DataDir dir, uint64_t delta)
     if (!delta) return;             /* loaded at the address it asked for */
     if (!dir.size) die("could not load at the preferred address, and no relocations");
     for (uint32_t pos = 0; pos + 8 <= dir.size; ) {
-        uint32_t *block = at((uint64_t)dir.rva + pos, 8);   /* page rva, block size */
+        uint32_t block[2];                                  /* page rva, block size */
+        read_at((uint64_t)dir.rva + pos, block, sizeof block);
         if (block[1] < 8 || block[1] > dir.size - pos) die("corrupt .exe: bad relocations");
-        uint16_t *entry = at((uint64_t)dir.rva + pos + 8, block[1] - 8);
         for (uint32_t i = 0; i < (block[1] - 8) / 2; i++) {
-            int type = entry[i] >> 12;
+            uint16_t entry;                                 /* 4-bit type, 12-bit offset */
+            read_at((uint64_t)dir.rva + pos + 8 + i * 2, &entry, sizeof entry);
+            int type = entry >> 12;
             if (type == 0) continue;                        /* padding */
             if (type != 10) die("unsupported relocation type");
-            uint8_t *p = at((uint64_t)block[0] + (entry[i] & 0xfff), 8);
+            uint8_t *p = at((uint64_t)block[0] + (entry & 0xfff), 8);
             uint64_t v;
             memcpy(&v, p, 8);
             v += delta;
@@ -117,12 +126,14 @@ static void connect_imports(DataDir dir, bool strict)
     int missing = 0;
     if (!dir.size) return;
     for (uint64_t rva = dir.rva; ; rva += sizeof(ImportDesc)) {
-        ImportDesc *d = at(rva, sizeof *d);
-        if (!d->dll_rva) break;
-        const char *dll = string_at(d->dll_rva);
-        uint64_t names = d->names_rva ? d->names_rva : d->iat_rva;
+        ImportDesc d;
+        read_at(rva, &d, sizeof d);
+        if (!d.dll_rva) break;
+        const char *dll = string_at(d.dll_rva);
+        uint64_t names = d.names_rva ? d.names_rva : d.iat_rva;
         for (uint64_t i = 0; ; i += 8) {
-            uint64_t name_ref = *(uint64_t *)at(names + i, 8);
+            uint64_t name_ref;
+            read_at(names + i, &name_ref, sizeof name_ref);
             if (!name_ref) break;
             char ordinal[24];
             const char *name;
@@ -141,7 +152,7 @@ static void connect_imports(DataDir dir, bool strict)
                 continue;
             }
             /* The .exe calls through this table, so it now reaches our function. */
-            *(void **)at(d->iat_rva + i, 8) = func;
+            memcpy(at((uint64_t)d.iat_rva + i, sizeof func), &func, sizeof func);
             if (found) TRACE("connected %s!%s\n", dll, name);
         }
     }

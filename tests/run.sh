@@ -1,10 +1,16 @@
 #!/bin/bash
 # Runs every test and exits non-zero if any failed. Use it through `make test`.
+# With --reject-only it runs just the tests with bad files, for `make asan`.
 cd "$(dirname "$0")/.." || exit 1
 
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 failed=0
+loader=${LOADER:-./loader}
+
+# A sanitizer error normally exits with 1, which would look like a proper
+# rejection. Leak checks are off because the loader exits without freeing.
+export ASAN_OPTIONS=exitcode=99:detect_leaks=0 UBSAN_OPTIONS=exitcode=99
 
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1: $2"; failed=$((failed + 1)); }
@@ -13,7 +19,7 @@ fail() { echo "FAIL  $1: $2"; failed=$((failed + 1)); }
 # (after its first line, which says where the result came from) and exit with CODE.
 check_run() {
     local name=$1 want=$2 code
-    timeout 10 ./loader "tests/$name.exe" > "$tmp/out" 2> "$tmp/err"
+    timeout 10 "$loader" "tests/$name.exe" > "$tmp/out" 2> "$tmp/err"
     code=$?
     tail -n +2 "tests/expected/$name.txt" > "$tmp/want"
     if [ "$code" -ne "$want" ]; then
@@ -31,7 +37,7 @@ check_run() {
 check_reject() {
     local name=$1 code
     shift
-    timeout 10 ./loader "$@" > "$tmp/out" 2> "$tmp/err"
+    timeout 10 "$loader" "$@" > "$tmp/out" 2> "$tmp/err"
     code=$?
     if [ "$code" -ne 1 ]; then
         fail "$name" "exit code $code, expected 1"
@@ -41,6 +47,8 @@ check_reject() {
         pass "$name"
     fi
 }
+
+if [ "${1:-}" != --reject-only ]; then
 
 check_run hello 42
 check_run reloc 7
@@ -56,7 +64,7 @@ fi
 check_reject "--strict refuses a missing function" --strict tests/unused_missing.exe
 
 # wintrace reads this list, so its format matters: see docs/HANDOFF.md section 8.
-./loader --list-exports > "$tmp/exports" 2> "$tmp/err"
+"$loader" --list-exports > "$tmp/exports" 2> "$tmp/err"
 if [ -s "$tmp/exports" ] && LC_ALL=C sort -c "$tmp/exports" 2> /dev/null &&
    ! grep -qvE '^[^A-Z!]+![^!]+$' "$tmp/exports" &&
    grep -qx 'kernel32.dll!WriteFile' "$tmp/exports"; then
@@ -64,6 +72,8 @@ if [ -s "$tmp/exports" ] && LC_ALL=C sort -c "$tmp/exports" 2> /dev/null &&
 else
     fail "--list-exports" "missing, unsorted or badly formatted"
 fi
+
+fi  # not --reject-only
 
 : > "$tmp/empty"
 echo "just some text" > "$tmp/text"

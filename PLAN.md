@@ -6,7 +6,7 @@
 |---|---|---|
 | Step 1 | Loader and three functions | Done, tested on Ubuntu |
 | M0 | Confirm on Fedora, git, tests | Done, tested on Fedora 45 (GCC and mingw-w64 GCC 16.2.1) |
-| M1 | Tidy structure, late failure for missing functions | Next |
+| M1 | Tidy structure, late failure for missing functions | Code done, tested on Fedora. `make asan` not run yet: needs `libasan libubsan` |
 | M2 | Thread and process blocks, last error | |
 | M3 | Handles and files | |
 | M4 | Memory | |
@@ -17,9 +17,9 @@
 ## Known limits of the current code
 - Needs a section alignment of 4096 and all 16 data directories in the header.
 - Ignores thread-local storage (TLS), delay-loaded imports, exceptions and imports by number.
-- Fails at load time if any import is missing, even one that is never called.
+- Only missing functions are caught when used. If a missing import is a variable, such as `_fmode` in `msvcrt.dll`, the program reads the thunk's bytes as data or crashes writing to it. The import table does not say which imports are variables, so the load warning is the only clue. M6 needs real storage for these.
 - Handles are just the Linux file number plus one.
-- No `GetLastError`, and no thread block, so code that reads `gs:` will crash.
+- No `GetLastError`, and no thread block, so code that reads `gs:` will crash. This includes the start-up code of every ordinary C program.
 
 ---
 
