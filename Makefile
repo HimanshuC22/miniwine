@@ -1,12 +1,14 @@
-CFLAGS   = -std=gnu11 -Wall -Wextra -O1 -g
+CFLAGS   = -std=gnu11 -Wall -Wextra -O1 -g -Isrc
 MINGW    = x86_64-w64-mingw32-gcc
 WINFLAGS = -Wall -Wextra -O1 -nostdlib -Wl,-e,start
+SOURCES  = $(wildcard src/*.c src/kernel32/*.c)
+HEADERS  = $(wildcard src/*.h src/kernel32/*.h)
 TESTS    = tests/hello.exe tests/reloc.exe
 
 all: loader $(TESTS)
 
-loader: loader.c
-	$(CC) $(CFLAGS) -o $@ $<
+loader: $(SOURCES) $(HEADERS)
+	$(CC) $(CFLAGS) -o $@ $(SOURCES)
 
 tests/%.exe: tests/%.c
 	$(MINGW) $(WINFLAGS) $(EXTRA) -o $@ $< -lkernel32

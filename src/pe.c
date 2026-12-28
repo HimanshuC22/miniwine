@@ -1,83 +1,11 @@
-/* miniwine, step 1: run a tiny 64-bit Windows .exe on Linux.
- *
- * It does what the Windows loader does:
- *   1. read the file and check its headers
- *   2. map its sections into memory
- *   3. fix addresses if it could not load where it wanted (relocations)
- *   4. connect the functions it imports to our own versions
- *   5. set memory permissions and jump to the entry point
- *
- * This is NOT a sandbox: the .exe runs with all your permissions.
- */
 #define _GNU_SOURCE
-#include <errno.h>
-#include <stdint.h>
-#include <stdio.h>
+#include "pe.h"
+
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include <sys/mman.h>
-#include <unistd.h>
 
-/* Windows passes arguments in rcx, rdx, r8, r9. Linux uses rdi, rsi, rdx, rcx.
- * This tells GCC/Clang to use the Windows rules for a function. */
-#define WINAPI __attribute__((ms_abi))
-
-static int trace;               /* set MINIWINE_TRACE=1 to log every call */
-#define TRACE(...) do { if (trace) fprintf(stderr, "[trace] " __VA_ARGS__); } while (0)
-
-static void die(const char *msg)
-{
-    fprintf(stderr, "miniwine: %s\n", msg);
-    exit(1);
-}
-
-/* ---------- Our versions of the Windows functions ---------- */
-
-static WINAPI void *my_GetStdHandle(uint32_t which)
-{
-    TRACE("GetStdHandle(%d)\n", (int32_t)which);
-    /* Fake handles: Linux fd + 1, so that stdin (0) is not a NULL handle. */
-    switch ((int32_t)which) {
-    case -10: return (void *)1;     /* STD_INPUT_HANDLE  */
-    case -11: return (void *)2;     /* STD_OUTPUT_HANDLE */
-    case -12: return (void *)3;     /* STD_ERROR_HANDLE  */
-    }
-    return (void *)-1;              /* INVALID_HANDLE_VALUE */
-}
-
-static WINAPI int32_t my_WriteFile(void *handle, const void *buf, uint32_t len,
-                                   uint32_t *written, void *overlapped)
-{
-    (void)overlapped;
-    TRACE("WriteFile(handle=%p, len=%u)\n", handle, len);
-    ssize_t n;
-    do n = write((int)(intptr_t)handle - 1, buf, len);
-    while (n < 0 && errno == EINTR);
-    if (written) *written = n < 0 ? 0 : (uint32_t)n;
-    return n >= 0;
-}
-
-static WINAPI void my_ExitProcess(uint32_t code)
-{
-    TRACE("ExitProcess(%u)\n", code);
-    exit((int)code);                /* Linux keeps only the low 8 bits */
-}
-
-/* Step 2 of the project is mostly adding rows here. */
-static const struct { const char *dll, *name; void *func; } exports[] = {
-    { "kernel32.dll", "GetStdHandle", my_GetStdHandle },
-    { "kernel32.dll", "WriteFile",    my_WriteFile },
-    { "kernel32.dll", "ExitProcess",  my_ExitProcess },
-};
-
-static void *find_export(const char *dll, const char *name)
-{
-    for (size_t i = 0; i < sizeof exports / sizeof *exports; i++)
-        if (!strcasecmp(exports[i].dll, dll) && !strcmp(exports[i].name, name))
-            return exports[i].func;
-    return NULL;
-}
+#include "exports.h"
 
 /* ---------- The PE file format (only the parts we need) ---------- */
 
@@ -201,44 +129,43 @@ static void connect_imports(DataDir dir)
     if (missing) die("this program needs functions we have not written yet");
 }
 
-int main(int argc, char **argv)
+/* Step 1. Read the file and check its headers. */
+static uint8_t *read_exe(const char *path, size_t *file_size, FileHeader *fh,
+                         OptHeader64 *opt, uint64_t *sections_offset)
 {
-    if (argc != 2) die("usage: ./loader program.exe");
-    trace = getenv("MINIWINE_TRACE") != NULL;
-
-    /* 1. Read the file and check its headers. */
     size_t size;
-    uint8_t *file = read_file(argv[1], &size);
+    uint8_t *file = read_file(path, &size);
     if (size < 64 || memcmp(file, "MZ", 2)) die("not a Windows .exe");
     uint32_t pe;
     memcpy(&pe, file + 0x3c, 4);
     if ((uint64_t)pe + 4 + sizeof(FileHeader) + sizeof(OptHeader64) > size ||
         memcmp(file + pe, "PE\0\0", 4)) die("not a 64-bit Windows .exe");
 
-    FileHeader fh;
-    OptHeader64 opt;
-    memcpy(&fh, file + pe + 4, sizeof fh);
-    memcpy(&opt, file + pe + 4 + sizeof fh, sizeof opt);
-    if (fh.machine != 0x8664 || opt.magic != 0x20b) die("only 64-bit x86 .exe files are supported");
-    if (fh.opt_size < sizeof opt || opt.num_dirs < 6) die("unusual .exe headers");
-    if (opt.section_align != 4096) die("unsupported section alignment");
-    uint64_t sec_off = (uint64_t)pe + 4 + sizeof fh + fh.opt_size;
-    if (sec_off + fh.num_sections * sizeof(Section) > size) die("corrupt .exe: section table");
+    memcpy(fh, file + pe + 4, sizeof *fh);
+    memcpy(opt, file + pe + 4 + sizeof *fh, sizeof *opt);
+    if (fh->machine != 0x8664 || opt->magic != 0x20b) die("only 64-bit x86 .exe files are supported");
+    if (fh->opt_size < sizeof *opt || opt->num_dirs < 6) die("unusual .exe headers");
+    if (opt->section_align != 4096) die("unsupported section alignment");
+    *sections_offset = (uint64_t)pe + 4 + sizeof *fh + fh->opt_size;
+    if (*sections_offset + fh->num_sections * sizeof(Section) > size) die("corrupt .exe: section table");
+    *file_size = size;
+    return file;
+}
 
-    /* 2. Map it: reserve space, then copy each section to its place. */
-    image_size = ((size_t)opt.image_size + 4095) & ~(size_t)4095;
+/* Step 2. Reserve space, then copy each section to its place. */
+static void map_sections(const uint8_t *file, size_t size, const OptHeader64 *opt,
+                         Section *sec, int num_sections)
+{
+    image_size = ((size_t)opt->image_size + 4095) & ~(size_t)4095;
     if (!image_size) die("corrupt .exe: empty image");
-    image = mmap((void *)opt.image_base, image_size, PROT_READ | PROT_WRITE,
+    image = mmap((void *)opt->image_base, image_size, PROT_READ | PROT_WRITE,
                  MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (image == MAP_FAILED) die("cannot reserve memory");
-    TRACE("loaded at %p (wanted 0x%llx)\n", (void *)image, (unsigned long long)opt.image_base);
+    TRACE("loaded at %p (wanted 0x%llx)\n", (void *)image, (unsigned long long)opt->image_base);
 
-    if (opt.headers_size > size) die("corrupt .exe: headers");
-    memcpy(at(0, opt.headers_size), file, opt.headers_size);
-    Section *sec = calloc(fh.num_sections + 1u, sizeof *sec);
-    if (!sec) die("out of memory");
-    memcpy(sec, file + sec_off, fh.num_sections * sizeof *sec);
-    for (int i = 0; i < fh.num_sections; i++) {
+    if (opt->headers_size > size) die("corrupt .exe: headers");
+    memcpy(at(0, opt->headers_size), file, opt->headers_size);
+    for (int i = 0; i < num_sections; i++) {
         if (!sec[i].mem_size) sec[i].mem_size = sec[i].file_size;
         uint32_t n = sec[i].file_size < sec[i].mem_size ? sec[i].file_size : sec[i].mem_size;
         if (n && (uint64_t)sec[i].file_offset + n > size) die("corrupt .exe: section data");
@@ -246,25 +173,39 @@ int main(int argc, char **argv)
         if (n) memcpy(dst, file + sec[i].file_offset, n);
         TRACE("section %-8.8s at +0x%x\n", sec[i].name, sec[i].rva);
     }
-    free(file);
+}
 
-    /* 3 and 4. Fix addresses, then connect the imported functions. */
-    relocate(opt.dirs[5], (uint64_t)image - opt.image_base);
-    connect_imports(opt.dirs[1]);
-
-    /* 5. Set permissions: code can run, data cannot. */
-    for (int i = 0; i < fh.num_sections; i++) {
+/* Step 5. Set permissions: code can run, data cannot. */
+static void protect_sections(const Section *sec, int num_sections)
+{
+    for (int i = 0; i < num_sections; i++) {
         uint32_t f = sec[i].flags;
         int prot = (f & 0x40000000 ? PROT_READ : 0) | (f & 0x80000000 ? PROT_WRITE : 0) |
                    (f & 0x20000000 ? PROT_EXEC : 0);
         if (mprotect(at(sec[i].rva, sec[i].mem_size), sec[i].mem_size, prot))
             die("cannot set memory permissions");
     }
+}
+
+EntryPoint load_exe(const char *path)
+{
+    size_t size;
+    FileHeader fh;
+    OptHeader64 opt;
+    uint64_t sections_offset;
+    uint8_t *file = read_exe(path, &size, &fh, &opt, &sections_offset);
+
+    Section *sec = calloc(fh.num_sections + 1u, sizeof *sec);
+    if (!sec) die("out of memory");
+    memcpy(sec, file + sections_offset, fh.num_sections * sizeof *sec);
+
+    map_sections(file, size, &opt, sec, fh.num_sections);
+    free(file);
+    relocate(opt.dirs[5], (uint64_t)image - opt.image_base);    /* step 3 */
+    connect_imports(opt.dirs[1]);                               /* step 4 */
+    protect_sections(sec, fh.num_sections);
     free(sec);
 
     if (!opt.entry_rva) die("no entry point");
-    void (WINAPI *entry)(void) = (void (WINAPI *)(void))at(opt.entry_rva, 1);
-    TRACE("jumping to entry point %p\n", (void *)entry);
-    entry();
-    return 0;
+    return (EntryPoint)at(opt.entry_rva, 1);
 }
