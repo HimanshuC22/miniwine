@@ -1,18 +1,26 @@
-CFLAGS = -Wall -Wextra -O1 -g
-MINGW  = x86_64-w64-mingw32-gcc
+CFLAGS   = -std=gnu11 -Wall -Wextra -O1 -g
+MINGW    = x86_64-w64-mingw32-gcc
+WINFLAGS = -Wall -Wextra -O1 -nostdlib -Wl,-e,start
+TESTS    = tests/hello.exe tests/reloc.exe
 
-all: loader hello.exe
+all: loader $(TESTS)
 
 loader: loader.c
 	$(CC) $(CFLAGS) -o $@ $<
 
-hello.exe: hello.c
-	$(MINGW) -Wall -O1 -nostdlib -Wl,-e,start -o $@ $< -lkernel32
+tests/%.exe: tests/%.c
+	$(MINGW) $(WINFLAGS) $(EXTRA) -o $@ $< -lkernel32
+
+# Asks for an address Linux will not give, so the loader has to relocate it.
+tests/reloc.exe: EXTRA = -Wl,--image-base,0x1000,--dynamicbase
 
 run: all
-	./loader hello.exe; echo "exit code: $$?"
+	./loader tests/hello.exe; echo "exit code: $$?"
+
+test: all
+	./tests/run.sh
 
 clean:
-	rm -f loader hello.exe
+	rm -f loader $(TESTS)
 
-.PHONY: all run clean
+.PHONY: all run test clean

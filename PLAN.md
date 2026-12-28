@@ -5,8 +5,8 @@
 | Milestone | What it adds | Status |
 |---|---|---|
 | Step 1 | Loader and three functions | Done, tested on Ubuntu |
-| M0 | Confirm on Fedora, git, tests | Next |
-| M1 | Tidy structure, late failure for missing functions | |
+| M0 | Confirm on Fedora, git, tests | Done, tested on Fedora 45 (GCC and mingw-w64 GCC 16.2.1) |
+| M1 | Tidy structure, late failure for missing functions | Next |
 | M2 | Thread and process blocks, last error | |
 | M3 | Handles and files | |
 | M4 | Memory | |
@@ -29,7 +29,7 @@
 2. Make the first commit before changing anything.
 3. Move `hello.c` to `tests/hello.c`, and add `tests/reloc.c`: a program that prints through a global pointer, linked with `--image-base,0x1000,--dynamicbase` so it has to be relocated.
 4. Write `tests/run.sh`. For each test it compares output and exit code, uses `timeout 10`, prints PASS or FAIL, and exits non-zero if anything failed.
-5. Add rejection tests: an empty file, a text file, a Linux binary, and `hello.exe` cut at several lengths. Each must exit with an error and never crash from a signal.
+5. Add rejection tests: an empty file, a text file, a Linux binary, and `hello.exe` cut at several lengths inside its headers or section data. Each must exit with an error and never crash from a signal. A cut that only loses the debug symbols at the end leaves a complete program, which should still run.
 
 **Done when:** `make clean && make test` passes, and deliberately breaking `my_WriteFile` makes it fail.
 

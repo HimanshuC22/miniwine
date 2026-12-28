@@ -1,0 +1,71 @@
+#!/bin/bash
+# Runs every test and exits non-zero if any failed. Use it through `make test`.
+cd "$(dirname "$0")/.." || exit 1
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+failed=0
+
+pass() { echo "PASS  $1"; }
+fail() { echo "FAIL  $1: $2"; failed=$((failed + 1)); }
+
+# check_run NAME CODE: the program must print exactly tests/expected/NAME.txt
+# (after its first line, which says where the result came from) and exit with CODE.
+check_run() {
+    local name=$1 want=$2 code
+    timeout 10 ./loader "tests/$name.exe" > "$tmp/out" 2> "$tmp/err"
+    code=$?
+    tail -n +2 "tests/expected/$name.txt" > "$tmp/want"
+    if [ "$code" -ne "$want" ]; then
+        fail "$name" "exit code $code, expected $want. $(head -n 1 "$tmp/err")"
+    elif ! cmp -s "$tmp/out" "$tmp/want"; then
+        fail "$name" "output differs from tests/expected/$name.txt"
+    else
+        pass "$name"
+    fi
+}
+
+# check_reject NAME FILE: the loader must refuse FILE with its own message and
+# exit code 1. A crash gives 128 or more, and a timeout gives 124.
+check_reject() {
+    local name=$1 file=$2 code
+    timeout 10 ./loader "$file" > "$tmp/out" 2> "$tmp/err"
+    code=$?
+    if [ "$code" -ne 1 ]; then
+        fail "$name" "exit code $code, expected 1"
+    elif [ -s "$tmp/out" ] || ! grep -q '^miniwine: ' "$tmp/err"; then
+        fail "$name" "no error message, or the program started running"
+    else
+        pass "$name"
+    fi
+}
+
+check_run hello 42
+check_run reloc 7
+
+: > "$tmp/empty"
+echo "just some text" > "$tmp/text"
+check_reject "reject empty file" "$tmp/empty"
+check_reject "reject text file" "$tmp/text"
+check_reject "reject Linux binary" ./loader
+
+# Only data the loader needs counts: a file cut inside the trailing debug symbols
+# is still a complete program. objdump lists each section's size and file offset.
+needed=0
+while read -r size offset; do
+    end=$((0x$size + 0x$offset))
+    [ "$end" -gt "$needed" ] && needed=$end
+done < <(x86_64-w64-mingw32-objdump -h tests/hello.exe | awk '$1 ~ /^[0-9]+$/ { print $3, $6 }')
+[ "$needed" -gt 1024 ] || fail "truncation" "could not read the section list"
+
+for length in 1 63 64 200 512 1024 2048 $((needed - 1)); do
+    head -c "$length" tests/hello.exe > "$tmp/cut.exe"
+    check_reject "reject hello.exe cut to $length bytes" "$tmp/cut.exe"
+done
+
+echo
+if [ "$failed" -ne 0 ]; then
+    echo "$failed test(s) failed"
+    exit 1
+fi
+echo "All tests passed"
