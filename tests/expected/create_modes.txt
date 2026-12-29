@@ -1,0 +1,17 @@
+# UNVERIFIED
+CREATE_NEW, exists: failed, error 80
+CREATE_ALWAYS, exists: opened, error 183, size 0
+CREATE_ALWAYS read-only access, exists: opened, error 183, size 0
+OPEN_EXISTING, exists: opened, error 0, size 5
+OPEN_ALWAYS, exists: opened, error 183, size 5
+TRUNCATE_EXISTING, exists: opened, error 0, size 0
+TRUNCATE_EXISTING read-only access, exists: failed, error 87
+mode 6, exists: failed, error 87
+CREATE_NEW, missing: opened, error 0, size 0
+CREATE_ALWAYS, missing: opened, error 0, size 0
+CREATE_ALWAYS read-only access, missing: opened, error 0, size 0
+OPEN_EXISTING, missing: failed, error 2
+OPEN_ALWAYS, missing: opened, error 0, size 0
+TRUNCATE_EXISTING, missing: failed, error 2
+TRUNCATE_EXISTING read-only access, missing: failed, error 87
+mode 6, missing: failed, error 87

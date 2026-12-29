@@ -1,12 +1,17 @@
 #!/bin/bash
 # Runs every test and exits non-zero if any failed. Use it through `make test`.
-# With --reject-only it runs just the tests with bad files, for `make asan`.
+# With --reject-only it runs just the tests with bad files and paths, for `make asan`.
 cd "$(dirname "$0")/.." || exit 1
 
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 failed=0
 loader=${LOADER:-./loader}
+
+# Tests get a drive C of their own, never the one in the home folder. It is two
+# levels down so that a path escaping from it would still land in $tmp.
+export MINIWINE_PREFIX=$tmp/a/prefix
+mkdir "$tmp/a"
 
 # A sanitizer error normally exits with 1, which would look like a proper
 # rejection. Leak checks are off because the loader exits without freeing.
@@ -75,7 +80,44 @@ else
     fail "--list-exports" "missing, unsorted or badly formatted"
 fi
 
+check_run files 0
+check_run create_modes 0
+check_run refused 0
+drive=$MINIWINE_PREFIX/drive_c
+if [ "$(find "$tmp" -name 'escape.txt')" = "$drive/escape.txt" ] &&
+   [ -f "$drive/café 😀.txt" ] && [ ! -e "$drive/a.txt" ]; then
+    pass "files land in drive_c under the right names"
+else
+    fail "files land in drive_c under the right names" "$(find "$tmp" -name '*.txt' | tr '\n' ' ')"
+fi
+
+# Windows keeps read-only files: DeleteFile must refuse, though Linux would not.
+: > "$drive/miniwine_test.txt"
+chmod 444 "$drive/miniwine_test.txt"
+timeout 10 "$loader" tests/files.exe 2> "$tmp/err"
+code=$?
+if [ "$code" -eq 1 ] && [ -e "$drive/miniwine_test.txt" ]; then
+    pass "read-only files are not deleted"
+else
+    fail "read-only files are not deleted" "exit code $code, expected 1"
+fi
+
+input="some text that needs several reads"
+echo "$input" > "$tmp/input"
+check_run stdin 10 < "$tmp/input"
+check_run stdin 11 < <(echo "$input")
+
 fi  # not --reject-only
+
+MINIWINE_PREFIX=$tmp/a/unit "${UNIT:-build/unit}" > "$tmp/out" 2> "$tmp/err"
+code=$?
+if [ "$code" -eq 0 ]; then
+    pass "text and path conversion ($(grep -c '^PASS' "$tmp/out") checks)"
+else
+    fail "text and path conversion" "exit code $code"
+    grep -A1 '^FAIL' "$tmp/out"
+    tail -n 5 "$tmp/err"
+fi
 
 : > "$tmp/empty"
 echo "just some text" > "$tmp/text"

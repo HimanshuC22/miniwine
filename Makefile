@@ -10,7 +10,7 @@ all: loader $(TESTS)
 loader: $(SOURCES) $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ $(SOURCES)
 
-tests/%.exe: tests/%.c
+tests/%.exe: tests/%.c tests/print.h
 	$(MINGW) $(WINFLAGS) $(EXTRA) -o $@ $< -lkernel32
 
 # Asks for an address Linux will not give, so the loader has to relocate it.
@@ -19,17 +19,30 @@ tests/reloc.exe: EXTRA = -Wl,--image-base,0x1000,--dynamicbase
 run: all
 	./loader tests/hello.exe; echo "exit code: $$?"
 
-test: all
+# The parts that can be tested without a .exe.
+UNIT     = tests/native/unit.c src/text.c src/path.c src/kernel32/error.c
+
+build/unit: $(UNIT) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -o $@ $(UNIT)
+
+test: all build/unit
 	./tests/run.sh
 
-# Only the tests with bad files: AddressSanitizer keeps its own data where a .exe
+# Only the tests with bad files or bad paths: AddressSanitizer keeps its own data where a .exe
 # normally loads (0x140000000), so real programs may not fit.
-asan: all build/asan/loader
-	LOADER=build/asan/loader ./tests/run.sh --reject-only
+asan: all build/asan/loader build/asan/unit
+	LOADER=build/asan/loader UNIT=build/asan/unit ./tests/run.sh --reject-only
+
+SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
 
 build/asan/loader: $(SOURCES) $(HEADERS)
 	mkdir -p $(@D)
-	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all -o $@ $(SOURCES)
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ $(SOURCES)
+
+build/asan/unit: $(UNIT) $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ $(UNIT)
 
 clean:
 	rm -f loader $(TESTS)
