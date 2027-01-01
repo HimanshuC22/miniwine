@@ -11,7 +11,7 @@
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
 | M4 | Memory | Done, tested on Fedora 45. Its tests match real Windows |
 | M5 | Arguments, modules | Done, tested on Fedora 45. Its tests match real Windows |
-| M6 | Ordinary C programs | Done, tested on Fedora 45. Its tests match real Windows, except that `codepages` (from check 16) and `codepage_details` are still to be checked there |
+| M6 | Ordinary C programs | Done, tested on Fedora 45. Its tests match real Windows |
 | M7 | A simple window | Next |
 
 ## Known limits of the current code

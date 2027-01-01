@@ -1,4 +1,4 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 accent, precomposed: 233 0
 accent, composite: 233 0
 letter and accent, precomposed: 101 769 0

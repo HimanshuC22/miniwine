@@ -9,8 +9,8 @@
 
 enum { CP_ACP = 0, CP_OEM = 1, CP_THREAD = 3, CP_ASCII = 20127, CP_UTF8 = 65001 };
 /* Microsoft's pages say UTF-8 allows only the two ERR_INVALID flags and no replacement
- * arguments. Real Windows accepts more, so we do too. That they change nothing in the
- * converted text is a guess, which tests/codepage_details.c is there to check. */
+ * arguments. Real Windows accepts more, so we do too. In tests/codepage_details.c they
+ * change nothing in the converted text. */
 enum { MB_PRECOMPOSED = 1, MB_COMPOSITE = 2, MB_GLYPHS = 4, MB_ERR_INVALID = 8,
        WC_ERR_INVALID = 0x80, WC_NO_BEST_FIT = 0x400 };
 
