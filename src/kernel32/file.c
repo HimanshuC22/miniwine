@@ -27,19 +27,6 @@ enum { TYPE_UNKNOWN, TYPE_DISK, TYPE_CHAR, TYPE_PIPE };
 
 #define INVALID_ATTRIBUTES 0xFFFFFFFFu
 
-/* Functions returning BOOL end with `return fail(...)` when something goes wrong. */
-static int32_t fail(uint32_t error)
-{
-    current_teb()->last_error = error;
-    return 0;
-}
-
-static int32_t not_supported(const char *what)
-{
-    fprintf(stderr, "miniwine: not supported: %s\n", what);
-    return fail(ERROR_NOT_SUPPORTED);
-}
-
 /* ---------- File names ---------- */
 
 /* Both return false, with the last error set, if there is no usable path. */

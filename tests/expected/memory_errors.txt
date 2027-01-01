@@ -1,0 +1,28 @@
+# UNVERIFIED
+alloc size 0: failed, error 87
+alloc no type: failed, error 87
+alloc protection 0: failed, error 87
+alloc two protections: failed, error 87
+alloc write-copy: failed, error 87
+alloc far too much: failed, error 87
+alloc below 64 KB: failed, error 87
+commit without reserve, no address: worked
+reserve: worked
+reserve again: failed, error 487
+commit past the end: failed, error 487
+protect a reserved page: failed, error 487
+protect with 0: failed, error 87
+protect size 0: failed, error 87
+protect without old: failed, error 998
+free no type: failed, error 87
+free both types: failed, error 87
+release with a size: failed, error 87
+release from the middle: failed, error 487
+decommit size 0 from the middle: failed, error 487
+decommit past the end: failed, error 87
+decommit twice: worked
+release: worked
+release twice: failed, error 487
+commit without reserve: failed, error 487
+query with a short buffer: failed, error 24
+query a kernel address: failed, error 87

@@ -18,6 +18,18 @@ WINAPI void my_SetLastError(uint32_t error)
     current_teb()->last_error = error;
 }
 
+int32_t fail(uint32_t error)
+{
+    current_teb()->last_error = error;
+    return 0;
+}
+
+int32_t not_supported(const char *what)
+{
+    fprintf(stderr, "miniwine: not supported: %s\n", what);
+    return fail(ERROR_NOT_SUPPORTED);
+}
+
 uint32_t windows_error(int linux_error)
 {
     switch (linux_error) {

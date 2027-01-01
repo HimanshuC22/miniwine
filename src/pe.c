@@ -6,6 +6,7 @@
 #include <sys/mman.h>
 
 #include "exports.h"
+#include "memory.h"
 #include "thunks.h"
 
 /* ---------- The PE file format (only the parts we need) ---------- */
@@ -209,12 +210,14 @@ static void map_sections(const uint8_t *file, size_t size, const OptHeader64 *op
 /* Step 5. Set permissions: code can run, data cannot. */
 static void protect_sections(const Section *sec, int num_sections)
 {
+    track_image(image, image_size);         /* the headers stay read-only */
     for (int i = 0; i < num_sections; i++) {
         uint32_t f = sec[i].flags;
-        int prot = (f & 0x40000000 ? PROT_READ : 0) | (f & 0x80000000 ? PROT_WRITE : 0) |
-                   (f & 0x20000000 ? PROT_EXEC : 0);
-        if (mprotect(at(sec[i].rva, sec[i].mem_size), sec[i].mem_size, prot))
-            die("cannot set memory permissions");
+        bool execute = f & 0x20000000;
+        uint32_t protection = f & 0x80000000 ? (execute ? PAGE_EXECUTE_READWRITE : PAGE_READWRITE) :
+                              f & 0x40000000 ? (execute ? PAGE_EXECUTE_READ : PAGE_READONLY) :
+                              execute ? PAGE_EXECUTE : PAGE_NOACCESS;
+        protect_image(at(sec[i].rva, sec[i].mem_size), sec[i].mem_size, protection);
     }
 }
 

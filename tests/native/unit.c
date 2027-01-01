@@ -1,4 +1,4 @@
-/* Linux-side tests for text and path conversion. These take untrusted input, so
+/* Linux-side tests for text and path conversion, and for the heap. These take untrusted input, so
  * `make asan` runs them too. */
 #include <stdlib.h>
 #include <string.h>
@@ -96,6 +96,15 @@ int main(void)
     for (size_t i = 0; i < sizeof big - 1; i += 2) big[i] = '\\';
     big[0] = 'a';
     report(linux_path(big, true, out) == ERROR_FILENAME_EXCED_RANGE, "very many folders");
+
+    /* Under asan, this finds any write outside the blocks we hand out. */
+    void *heap = my_GetProcessHeap();
+    char *p = my_HeapAlloc(heap, 0, 10);
+    memset(p, 'x', 10);
+    p = my_HeapReAlloc(heap, 8, p, 100);
+    report(p && p[9] == 'x' && !p[10] && !p[99], "heap block grows and is zeroed");
+    p = my_HeapReAlloc(heap, 0, p, 3);
+    report(my_HeapSize(heap, 0, p) == 3 && my_HeapFree(heap, 0, p), "heap block shrinks");
 
     return failed != 0;
 }

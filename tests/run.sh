@@ -107,14 +107,20 @@ echo "$input" > "$tmp/input"
 check_run stdin 10 < "$tmp/input"
 check_run stdin 11 < <(echo "$input")
 
+check_run memory 0
+check_run memory_errors 0
+check_run heap 0
+ulimit -c 0                     # the next test crashes on purpose: no core file
+check_run touch_reserved 139
+
 fi  # not --reject-only
 
 MINIWINE_PREFIX=$tmp/a/unit "${UNIT:-build/unit}" > "$tmp/out" 2> "$tmp/err"
 code=$?
 if [ "$code" -eq 0 ]; then
-    pass "text and path conversion ($(grep -c '^PASS' "$tmp/out") checks)"
+    pass "text, paths and heap ($(grep -c '^PASS' "$tmp/out") checks)"
 else
-    fail "text and path conversion" "exit code $code"
+    fail "text, paths and heap" "exit code $code"
     grep -A1 '^FAIL' "$tmp/out"
     tail -n 5 "$tmp/err"
 fi

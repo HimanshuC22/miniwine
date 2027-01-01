@@ -20,7 +20,7 @@ run: all
 	./loader tests/hello.exe; echo "exit code: $$?"
 
 # The parts that can be tested without a .exe.
-UNIT     = tests/native/unit.c src/text.c src/path.c src/kernel32/error.c
+UNIT     = tests/native/unit.c src/text.c src/path.c src/kernel32/error.c src/kernel32/heap.c
 
 build/unit: $(UNIT) $(HEADERS)
 	mkdir -p $(@D)

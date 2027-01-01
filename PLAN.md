@@ -9,8 +9,8 @@
 | M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
-| M4 | Memory | Next |
-| M5 | Arguments, modules | |
+| M4 | Memory | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M5 | Arguments, modules | Next |
 | M6 | Ordinary C programs | |
 | M7 | A simple window | |
 
@@ -22,6 +22,11 @@
 - Relative paths start at `C:\`, because there is no current directory yet.
 - The `A` functions accept only ASCII names, and names match without regard to case only for ASCII letters.
 - Read-only is the only file attribute stored. Asking for others, such as hidden, is refused.
+- `VirtualAlloc` handles only reserving and committing. Guard pages, large pages and other special types are refused.
+- `VirtualProtect` works on allocated memory and on the `.exe`, but not on the stack. `VirtualQuery` works on all of them.
+- Writable pages of the `.exe` are reported as read-write. Windows reports them as write-copy until they are first written.
+- A wrong heap handle, or freeing a block twice, usually stops the program with a message. Windows may carry on with a damaged heap.
+- There is no `HeapDestroy`.
 - `CreateFile` accepts only generic read and write access, and cannot open folders.
 - The thread and process blocks hold only the fields listed in M2. Other fields read as zero, and the TLS array is NULL until M6.
 

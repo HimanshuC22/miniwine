@@ -1,0 +1,1 @@
+# Not a Windows result: Windows reports a crash as 0xC0000005, Linux as 139.
