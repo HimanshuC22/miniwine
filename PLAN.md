@@ -8,7 +8,7 @@
 | M0 | Confirm on Fedora, git, tests | Done, tested on Fedora 45 (GCC and mingw-w64 GCC 16.2.1) |
 | M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
-| M3 | Handles and files | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
 | M4 | Memory | Next |
 | M5 | Arguments, modules | |
 | M6 | Ordinary C programs | |
