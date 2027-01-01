@@ -1,4 +1,4 @@
-# Checked on real Windows on 1 January 2027, version not recorded yet
+# Checked on real Windows, 1 January 2027. The same PC later reported version 10.0.26300.10253
 CREATE_NEW, exists: failed, error 80
 CREATE_ALWAYS, exists: opened, error 183, size 0
 CREATE_ALWAYS read-only access, exists: opened, error 183, size 0

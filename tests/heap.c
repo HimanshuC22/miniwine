@@ -32,11 +32,10 @@ void start(void)
     BYTE *same = HeapReAlloc(heap, HEAP_REALLOC_IN_PLACE_ONLY, p, 100);
     CHECK(11, same == p && HeapSize(heap, 0, p) == 100 && p[99] == 99);
 
-    /* Failures leave the old block alone, and do not set the last error. */
-    SetLastError(1234);
+    /* Failures leave the old block alone. heap_errors.c covers the last error. */
     CHECK(12, !HeapAlloc(heap, 0, (SIZE_T)1 << 60));
     CHECK(13, !HeapReAlloc(heap, 0, p, (SIZE_T)1 << 60));
-    CHECK(14, GetLastError() == 1234 && HeapSize(heap, 0, p) == 100 && p[99] == 99);
+    CHECK(14, HeapSize(heap, 0, p) == 100 && p[99] == 99);
     CHECK(15, HeapFree(heap, 0, p));
     CHECK(16, HeapFree(heap, 0, NULL));
 

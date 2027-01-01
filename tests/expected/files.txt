@@ -1,1 +1,1 @@
-# Checked on real Windows on 1 January 2027, version not recorded yet
+# Checked on real Windows, 1 January 2027. The same PC later reported version 10.0.26300.10253

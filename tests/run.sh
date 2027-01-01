@@ -110,6 +110,7 @@ check_run stdin 11 < <(echo "$input")
 check_run memory 0
 check_run memory_errors 0
 check_run heap 0
+check_run heap_errors 0
 ulimit -c 0                     # the next test crashes on purpose: no core file
 check_run touch_reserved 139
 

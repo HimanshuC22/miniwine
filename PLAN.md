@@ -9,12 +9,13 @@
 | M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
-| M4 | Memory | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M4 | Memory | Done, tested on Fedora 45. `memory` and `memory_errors` match real Windows. Still to do: recheck `heap`, which differed |
 | M5 | Arguments, modules | Next |
 | M6 | Ordinary C programs | |
 | M7 | A simple window | |
 
 ## Known limits of the current code
+- Accepts a preferred address that is not a multiple of 64 KB, which Windows refuses.
 - Needs a section alignment of 4096 and all 16 data directories in the header.
 - Ignores thread-local storage (TLS), delay-loaded imports, exceptions and imports by number.
 - Only missing functions are caught when used. If a missing import is a variable, such as `_fmode` in `msvcrt.dll`, the program reads the thunk's bytes as data or crashes writing to it. The import table does not say which imports are variables, so the load warning is the only clue. M6 needs real storage for these.

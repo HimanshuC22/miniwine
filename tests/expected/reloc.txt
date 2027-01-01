@@ -1,2 +1,2 @@
-# UNVERIFIED
+# Not a Windows result: Windows refuses this file. See tests/reloc.c.
 Printed through a relocated pointer

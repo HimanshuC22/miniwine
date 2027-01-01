@@ -2,7 +2,10 @@
  *
  * The Makefile links this to want address 0x1000. Linux does not let normal
  * programs map memory that low, so the loader has to put it somewhere else. The
- * address stored in `message` is then wrong until a relocation corrects it. */
+ * address stored in `message` is then wrong until a relocation corrects it.
+ *
+ * Real Windows refuses this file, because the address must be a multiple of 64 KB.
+ * Linux could allow any such address, so this test is for miniwine only. */
 #include <windows.h>
 
 static const char text[] = "Printed through a relocated pointer\r\n";

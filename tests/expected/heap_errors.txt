@@ -1,0 +1,7 @@
+# UNVERIFIED
+alloc: worked, last error 1234
+alloc far too much: failed, last error 1234
+realloc far too much: failed, last error 1234
+realloc nothing: failed, last error 1234
+alloc from a full heap: failed, last error 1234
+free nothing: worked, last error 1234

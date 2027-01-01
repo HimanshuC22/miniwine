@@ -1,4 +1,4 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 alloc size 0: failed, error 87
 alloc no type: failed, error 87
 alloc protection 0: failed, error 87
