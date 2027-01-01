@@ -48,7 +48,7 @@ build/asan/unit: $(UNIT) $(HEADERS)
 windows: all
 	mkdir -p build/windows
 	$(MINGW) -Wall -Wextra -O1 -o build/windows/startup.exe tests/windows/startup.c
-	$(MINGW) -Wall -Wextra -O1 -o build/windows/startup_info.exe tests/windows/startup_info.c
+	$(MINGW) -Wall -Wextra -O1 -o build/windows/show_startup_info.exe tests/windows/show_startup_info.c
 	cp tests/*.exe build/windows/
 
 clean:

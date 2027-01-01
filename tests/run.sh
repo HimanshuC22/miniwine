@@ -115,6 +115,7 @@ check_run heap_errors 0
 check_run args 0 one "two words" "" 'say "hi"' 'C:\dir\' 'C:\my dir\'
 check_run modules 0
 check_run module_errors 0
+check_run startup_info 0
 MINIWINE_TEST="some value" check_run environment 0
 MINIWINE_EMPTY="" check_run empty_variable 0
 check_reject "--strict without a program" --strict

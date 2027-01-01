@@ -95,11 +95,15 @@ typedef struct {
 } StartupInfo;
 _Static_assert(sizeof(StartupInfo) == 104, "STARTUPINFO");
 
-/* No flags: nothing was asked for, and the standard handles come from GetStdHandle. */
+/* No flags: nothing was asked for, and the standard handles come from GetStdHandle.
+ * Microsoft's page says that reserved is NULL, but real Windows has an empty string. */
 WINAPI void my_GetStartupInfoW(void *out)
 {
     TRACE("GetStartupInfoW()\n");
-    *(StartupInfo *)out = (StartupInfo){ .size = sizeof(StartupInfo), .title = program_path() };
+    *(StartupInfo *)out = (StartupInfo){
+        .size = sizeof(StartupInfo), .reserved = u"", .desktop = u"WinSta0\\Default",
+        .title = program_path(),
+    };
 }
 
 WINAPI void my_GetStartupInfoA(void *out)
@@ -107,5 +111,7 @@ WINAPI void my_GetStartupInfoA(void *out)
     static char *title;
     TRACE("GetStartupInfoA()\n");
     if (!title) title = ascii_copy(program_path());
-    *(StartupInfo *)out = (StartupInfo){ .size = sizeof(StartupInfo), .title = title };
+    *(StartupInfo *)out = (StartupInfo){
+        .size = sizeof(StartupInfo), .reserved = "", .desktop = "WinSta0\\Default", .title = title,
+    };
 }
