@@ -121,6 +121,7 @@ MINIWINE_EMPTY="" check_run empty_variable 0
 check_reject "--strict without a program" --strict
 check_run tls 0
 check_run codepages 0
+check_run codepage_errors 0
 check_run sync 0
 
 # Ordinary C programs, built with the normal C runtime.

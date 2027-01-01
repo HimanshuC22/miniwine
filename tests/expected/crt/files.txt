@@ -1,4 +1,4 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 r: l i n e   1 10 | t w o 10 |
 rb: l i n e   1 13 10 | t w o 13 10 |
 r: l i n e   1 10 | t w o 10 | x 10 | y |

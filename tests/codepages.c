@@ -1,4 +1,5 @@
-/* Converting text with UTF-8, where Windows gives the same answer on every PC. */
+/* Converting text with UTF-8, where Windows gives the same answer on every PC.
+ * codepage_errors.c covers unusual flags. */
 #include <windows.h>
 
 #define CHECK(code, condition) do { if (!(condition)) ExitProcess(code); } while (0)
@@ -46,16 +47,15 @@ void start(void)
     CHECK(13, !MultiByteToWideChar(CP_UTF8, 0, "abc", -1, w, 3) && GetLastError() == ERROR_INSUFFICIENT_BUFFER);
     CHECK(14, !WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 3, NULL, NULL) && GetLastError() == ERROR_INSUFFICIENT_BUFFER);
     CHECK(15, !MultiByteToWideChar(CP_UTF8, 0, "abc", 0, w, 20) && GetLastError() == ERROR_INVALID_PARAMETER);
-    CHECK(16, !MultiByteToWideChar(CP_UTF8, MB_PRECOMPOSED, "abc", -1, w, 20) && GetLastError() == ERROR_INVALID_FLAGS);
-    CHECK(17, !WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 20, NULL, &used) && GetLastError() == ERROR_INVALID_PARAMETER);
+    CHECK(16, !WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 20, NULL, &used) && GetLastError() == ERROR_INVALID_PARAMETER);
 
     /* ASCII is the same in the PC's own code page, whichever that is. */
-    CHECK(18, MultiByteToWideChar(CP_ACP, 0, "abc", -1, w, 20) == 4 && w[0] == 'a' && w[3] == 0);
+    CHECK(17, MultiByteToWideChar(CP_ACP, 0, "abc", -1, w, 20) == 4 && w[0] == 'a' && w[3] == 0);
     used = TRUE;
-    CHECK(19, WideCharToMultiByte(CP_ACP, 0, L"abc", -1, a, 20, NULL, &used) == 4 && a[2] == 'c' && !used);
+    CHECK(18, WideCharToMultiByte(CP_ACP, 0, L"abc", -1, a, 20, NULL, &used) == 4 && a[2] == 'c' && !used);
 
-    CHECK(20, GetCPInfo(CP_UTF8, &info) && info.MaxCharSize == 4 && !info.LeadByte[0]);
-    CHECK(21, info.DefaultChar[0] == '?');
-    CHECK(22, !GetCPInfo(12345, &info) && GetLastError() == ERROR_INVALID_PARAMETER);
+    CHECK(19, GetCPInfo(CP_UTF8, &info) && info.MaxCharSize == 4 && !info.LeadByte[0]);
+    CHECK(20, info.DefaultChar[0] == '?');
+    CHECK(21, !GetCPInfo(12345, &info) && GetLastError() == ERROR_INVALID_PARAMETER);
     ExitProcess(0);
 }
