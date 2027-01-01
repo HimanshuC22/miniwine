@@ -10,7 +10,7 @@
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
 | M4 | Memory | Done, tested on Fedora 45. Its tests match real Windows |
-| M5 | Arguments, modules | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M5 | Arguments, modules | Done, tested on Fedora 45. Its tests match real Windows, except that `modules` needs a recheck |
 | M6 | Ordinary C programs | Next |
 | M7 | A simple window | |
 

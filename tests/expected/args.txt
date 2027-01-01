@@ -1,2 +1,2 @@
-# tests/windows/startup.c checks these rules on real Windows.
+# tests/windows/startup.c checked these rules on Windows 10.0.26300.10253, 1 January 2027
 [one "two words" "" "say \"hi\"" C:\dir\ "C:\my dir\\"]

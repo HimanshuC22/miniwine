@@ -116,6 +116,7 @@ check_run args 0 one "two words" "" 'say "hi"' 'C:\dir\' 'C:\my dir\'
 check_run modules 0
 check_run module_errors 0
 MINIWINE_TEST="some value" check_run environment 0
+MINIWINE_EMPTY="" check_run empty_variable 0
 check_reject "--strict without a program" --strict
 ulimit -c 0                     # the next test crashes on purpose: no core file
 check_run touch_reserved 139

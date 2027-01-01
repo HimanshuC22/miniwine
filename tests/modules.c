@@ -52,11 +52,12 @@ void start(void)
     STARTUPINFOW info;
     info.cb = 0;
     GetStartupInfoW(&info);
-    CHECK(15, info.cb == sizeof info && !info.lpReserved && !(info.dwFlags & STARTF_USESTDHANDLES));
+    CHECK(15, info.cb == sizeof info);      /* the rest depends on what started us */
     STARTUPINFOA info_a;
     info_a.cb = 0;
     GetStartupInfoA(&info_a);
-    CHECK(16, info_a.cb == sizeof info_a && info_a.dwFlags == info.dwFlags);
+    CHECK(16, info_a.cb == sizeof info_a);
+    CHECK(17, info_a.dwFlags == info.dwFlags);
 
     ExitProcess(0);
 }

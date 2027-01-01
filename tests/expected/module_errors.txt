@@ -1,4 +1,4 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 handle of a missing DLL: failed, error 126
 handle of an empty name: failed, error 126
 handle of kernel32 with a final dot: failed, error 126
