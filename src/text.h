@@ -20,4 +20,13 @@ char *ascii_copy(const uint16_t *in);
 
 size_t utf16_length(const uint16_t *text);
 
+/* These read one character and move past it, stopping at end. They return false if it
+ * is not valid, having moved past the bad part. */
+bool read_utf8(const char **in, const char *end, uint32_t *c);
+bool read_utf16(const uint16_t **in, const uint16_t *end, uint32_t *c);
+
+/* These write one character and return its length. */
+int write_utf8(uint32_t c, char out[4]);
+int write_utf16(uint32_t c, uint16_t out[2]);
+
 #endif

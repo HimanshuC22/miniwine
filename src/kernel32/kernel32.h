@@ -2,10 +2,20 @@
 #ifndef MINIWINE_KERNEL32_H
 #define MINIWINE_KERNEL32_H
 
+#include <limits.h>
+#include <stdbool.h>
+
 #include "win.h"
 
 /* console.c */
 WINAPI void *my_GetStdHandle(uint32_t which);
+
+/* codepage.c */
+WINAPI int32_t my_MultiByteToWideChar(uint32_t page, uint32_t flags, const char *in, int32_t length,
+                                      uint16_t *out, int32_t size);
+WINAPI int32_t my_WideCharToMultiByte(uint32_t page, uint32_t flags, const uint16_t *in, int32_t length,
+                                      char *out, int32_t size, const char *replacement, int32_t *replaced);
+WINAPI int32_t my_GetCPInfo(uint32_t page, void *info);
 
 /* environment.c */
 WINAPI const char *my_GetCommandLineA(void);
@@ -42,6 +52,8 @@ enum {
     ERROR_FILENAME_EXCED_RANGE = 206,
     ERROR_INVALID_ADDRESS     = 487,
     ERROR_NOACCESS            = 998,
+    ERROR_INVALID_FLAGS       = 1004,
+    ERROR_NO_UNICODE_TRANSLATION = 1113,
 };
 WINAPI uint32_t my_GetLastError(void);
 WINAPI void my_SetLastError(uint32_t error);
@@ -57,6 +69,11 @@ int32_t fail(uint32_t error);
 int32_t not_supported(const char *what);
 
 /* file.c */
+
+/* Converts a Windows path given to an A function, as linux_path does. Returns false,
+ * with the last error set, if it cannot. */
+bool path_from_a(const char *name, bool folder_ok, char out[PATH_MAX]);
+
 WINAPI void *my_CreateFileA(const char *name, uint32_t access, uint32_t share, void *security,
                             uint32_t mode, uint32_t flags, void *template);
 WINAPI void *my_CreateFileW(const uint16_t *name, uint32_t access, uint32_t share, void *security,
@@ -102,5 +119,15 @@ WINAPI int32_t my_FreeLibrary(void *handle);
 /* process.c */
 WINAPI void my_ExitProcess(uint32_t code);
 WINAPI uint32_t my_GetCurrentThreadId(void);
+WINAPI void *my_SetUnhandledExceptionFilter(void *filter);
+WINAPI int32_t my___C_specific_handler(void *record, void *frame, void *context, void *dispatcher);
+
+/* sync.c */
+WINAPI void my_InitializeCriticalSection(void *section);
+WINAPI void my_DeleteCriticalSection(void *section);
+WINAPI void my_EnterCriticalSection(void *section);
+WINAPI void my_LeaveCriticalSection(void *section);
+WINAPI void my_Sleep(uint32_t milliseconds);
+WINAPI void *my_TlsGetValue(uint32_t index);
 
 #endif

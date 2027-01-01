@@ -11,14 +11,14 @@
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
 | M4 | Memory | Done, tested on Fedora 45. Its tests match real Windows |
 | M5 | Arguments, modules | Done, tested on Fedora 45. Its tests match real Windows |
-| M6 | Ordinary C programs | Next |
-| M7 | A simple window | |
+| M6 | Ordinary C programs | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M7 | A simple window | Next |
 
 ## Known limits of the current code
 - Accepts a preferred address that is not a multiple of 64 KB, which Windows refuses.
 - Needs a section alignment of 4096 and all 16 data directories in the header.
-- Ignores thread-local storage (TLS), delay-loaded imports, exceptions and imports by number.
-- Only missing functions are caught when used. If a missing import is a variable, such as `_fmode` in `msvcrt.dll`, the program reads the thunk's bytes as data or crashes writing to it. The import table does not say which imports are variables, so the load warning is the only clue. M6 needs real storage for these.
+- Ignores delay-loaded imports, exceptions and imports by number.
+- Only missing functions are caught when used. If a missing import is a variable, such as `_fmode` in `msvcrt.dll`, the program reads the thunk's bytes as data or crashes writing to it. The import table does not say which imports are variables, so the load warning is the only clue. The variables that M6 needed (`_fmode`, `_commode`, `__initenv`) have real storage.
 - File sharing is ignored. Windows can refuse to open or delete a file that is already open (error 32); here it always works.
 - Relative paths start at `C:\`, because there is no current directory yet.
 - The `A` functions accept only ASCII names, and names match without regard to case only for ASCII letters.
@@ -32,8 +32,13 @@
 - `LoadLibrary` finds only the DLLs built into miniwine, and `GetProcAddress` cannot look functions up by number or in the `.exe` itself.
 - Environment variables are passed on as Linux has them, so `PATH` uses `:` and Linux folders.
 - Text for the `A` functions is ASCII. Other characters become `?`, with a warning.
+- C programs use `msvcrt.dll`, which is what Fedora's mingw compiler (GCC 16.2.1) produces. The newer `ucrt` is not supported.
+- mingw puts its own `printf` in most programs. Ours is used when a program is built with `__USE_MINGW_ANSI_STDIO` set to 0. It has no `%e`, `%g`, `%a`, `%n`, wide text, infinity or NaN, and stops the program if they are used.
+- The C runtime has only the functions that the programs in `tests/crt` use. Programs often need more, such as `strcmp`, `snprintf` or `fread`.
+- The PC's own code page is treated as ASCII. UTF-8 is converted fully.
+- Signal handlers are remembered but never called, except for `SIGABRT` in `abort`.
 - `CreateFile` accepts only generic read and write access, and cannot open folders.
-- The thread and process blocks hold only the fields listed in M2. Other fields read as zero, and the TLS array is NULL until M6.
+- The thread and process blocks hold only the fields listed in M2. Other fields read as zero.
 
 ---
 

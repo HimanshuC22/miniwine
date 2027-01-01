@@ -6,6 +6,7 @@
 
 #include "kernel32/kernel32.h"
 #include "../quoting_cases.h"
+#include "msvcrt/msvcrt.h"
 #include "path.h"
 #include "startup.h"
 #include "text.h"
@@ -14,6 +15,26 @@ int trace;
 _Noreturn void die(const char *msg) { fprintf(stderr, "miniwine: %s\n", msg); exit(1); }
 
 static int failed;
+static void report(int ok, const char *what);
+
+typedef struct { char text[400]; size_t used; } Buffer;
+static void add_char(void *to, char c)
+{
+    Buffer *b = to;
+    if (b->used < sizeof b->text - 1) b->text[b->used++] = c;
+}
+
+/* WINAPI, so that the arguments arrive as they would from a .exe. */
+static WINAPI void formats(const char *want, const char *text, ...)
+{
+    Buffer b = { "", 0 };
+    __builtin_ms_va_list args;
+    __builtin_ms_va_start(args, text);
+    int n = format(add_char, &b, text, args);
+    __builtin_ms_va_end(args);
+    report(!strcmp(b.text, want) && n == (int)strlen(want), text);
+    if (strcmp(b.text, want)) printf("      got '%s', expected '%s'\n", b.text, want);
+}
 static void report(int ok, const char *what)
 {
     printf("%s  %s\n", ok ? "PASS" : "FAIL", what);
@@ -124,6 +145,27 @@ int main(void)
                !strcmp(joined + 16, quoting_cases[i].joined), quoting_cases[i].joined);
         free(joined);
     }
+
+    for (size_t i = 0; i < QUOTING_CASES; i++) {
+        char *joined = join_arguments("C:\\my app.exe", quoting_cases[i].args);
+        int count, same = 1;
+        char **split = split_command_line(joined, &count);
+        same = !strcmp(split[0], "C:\\my app.exe") && !split[count];
+        for (int k = 1; same && k < count; k++)
+            same = quoting_cases[i].args[k - 1] && !strcmp(split[k], quoting_cases[i].args[k - 1]);
+        report(same && !quoting_cases[i].args[count - 1], "arguments split back the same");
+        free(joined);
+        free(split[0]);
+        free(split);
+    }
+
+    formats("-42|00042|  007|ff", "%d|%05d|%5.3d|%x", -42, 42, 7, 255);
+    formats("-1 9000000000", "%ld %lld", 0x1FFFFFFFFll, 9000000000ll);
+    formats("1.500 a (null)", "%.3f %c %s", 1.5, 'a', NULL);
+    formats("0.1|10.0|0|1|0.000", "%.1f|%.1f|%.0f|%.0f|%.3f", 0.06, 9.96, 0.4, 0.5, 0.0004);
+    formats("   ab|ab   ", "%*s|%-*s", 5, "ab", 5, "ab");
+    /* The sixth and later arguments come from the stack. */
+    formats("1 2 3.0 4 5.0 6 7", "%d %d %.1f %d %.1f %d %d", 1, 2, 3.0, 4, 5.0, 6, 7);
 
     return failed != 0;
 }

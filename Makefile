@@ -1,9 +1,9 @@
 CFLAGS   = -std=gnu11 -Wall -Wextra -O1 -g -Isrc
 MINGW    = x86_64-w64-mingw32-gcc
 WINFLAGS = -Wall -Wextra -O1 -nostdlib -Wl,-e,start
-SOURCES  = $(wildcard src/*.c src/kernel32/*.c)
-HEADERS  = $(wildcard src/*.h src/kernel32/*.h)
-TESTS    = $(patsubst %.c,%.exe,$(wildcard tests/*.c))
+SOURCES  = $(wildcard src/*.c src/kernel32/*.c src/msvcrt/*.c)
+HEADERS  = $(wildcard src/*.h src/kernel32/*.h src/msvcrt/*.h)
+TESTS    = $(patsubst %.c,%.exe,$(wildcard tests/*.c tests/crt/*.c))
 
 all: loader $(TESTS)
 
@@ -13,6 +13,10 @@ loader: $(SOURCES) $(HEADERS)
 tests/%.exe: tests/%.c tests/print.h
 	$(MINGW) $(WINFLAGS) $(EXTRA) -o $@ $< -lkernel32
 
+# Ordinary programs, with the C runtime and main.
+tests/crt/%.exe: tests/crt/%.c
+	$(MINGW) -Wall -Wextra -O1 -o $@ $<
+
 # Asks for an address Linux will not give, so the loader has to relocate it.
 tests/reloc.exe: EXTRA = -Wl,--image-base,0x1000,--dynamicbase
 
@@ -20,7 +24,7 @@ run: all
 	./loader tests/hello.exe; echo "exit code: $$?"
 
 # The parts that can be tested without a .exe.
-UNIT     = tests/native/unit.c src/text.c src/path.c src/startup.c src/kernel32/error.c src/kernel32/heap.c
+UNIT     = tests/native/unit.c src/text.c src/path.c src/startup.c src/kernel32/error.c src/kernel32/heap.c src/msvcrt/args.c src/msvcrt/format.c
 
 build/unit: $(UNIT) $(HEADERS)
 	mkdir -p $(@D)
@@ -46,10 +50,11 @@ build/asan/unit: $(UNIT) $(HEADERS)
 
 # Programs to copy to real Windows, for checks that miniwine cannot run itself.
 windows: all
-	mkdir -p build/windows
+	mkdir -p build/windows/crt
 	$(MINGW) -Wall -Wextra -O1 -o build/windows/startup.exe tests/windows/startup.c
 	$(MINGW) -Wall -Wextra -O1 -o build/windows/show_startup_info.exe tests/windows/show_startup_info.c
 	cp tests/*.exe build/windows/
+	cp tests/crt/*.exe build/windows/crt/
 
 clean:
 	rm -f loader $(TESTS)

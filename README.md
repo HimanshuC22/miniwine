@@ -1,6 +1,6 @@
 # miniwine
 
-A small learning project that runs simple 64-bit Windows `.exe` files on Linux, without Wine.
+A small learning project that runs simple 64-bit Windows `.exe` files on Linux, without Wine. That includes ordinary C programs, as long as they use only functions it has.
 
 ```bash
 make                                # build the loader and the test programs

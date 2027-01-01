@@ -42,6 +42,7 @@ int main(int argc, char **argv)
     EntryPoint entry = load_exe(*program, strict);
     setup_startup(*program, program + 1);
     setup_thread(loaded_image());
+    run_tls_callbacks(PROCESS_ATTACH);
     TRACE("jumping to entry point %p\n", (void *)entry);
     entry();
     return 0;

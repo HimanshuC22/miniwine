@@ -30,7 +30,7 @@ enum { TYPE_UNKNOWN, TYPE_DISK, TYPE_CHAR, TYPE_PIPE };
 /* ---------- File names ---------- */
 
 /* Both return false, with the last error set, if there is no usable path. */
-static bool path_from_a(const char *name, bool folder_ok, char out[PATH_MAX])
+bool path_from_a(const char *name, bool folder_ok, char out[PATH_MAX])
 {
     if (!name) return fail(ERROR_PATH_NOT_FOUND);
     /* What bytes above 127 mean depends on the Windows language settings. Guessing

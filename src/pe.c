@@ -207,6 +207,66 @@ static void map_sections(const uint8_t *file, size_t size, const OptHeader64 *op
     }
 }
 
+/* ---------- Thread-local storage ---------- */
+
+/* A .exe can have variables that are separate for each thread. The file holds their
+ * starting values as a template. Each thread gets a copy, and finds it through its TEB.
+ * All of these are full addresses, which relocate has already corrected. */
+typedef struct {
+    uint64_t start, end, index, callbacks;
+    uint32_t zero_fill, flags;
+} TlsDirectory;
+_Static_assert(sizeof(TlsDirectory) == 40, "TLS directory");
+
+typedef void (WINAPI *TlsCallback)(void *module, uint32_t reason, void *reserved);
+
+static void *tls_block;                 /* the array has one entry: we load one module */
+static uint64_t tls_callbacks;
+
+/* Like at, but for a full address. An address before the image wraps round to a very
+ * large offset, which at refuses. */
+static void *at_address(uint64_t address, size_t size)
+{
+    return at(address - (uint64_t)image, size);
+}
+
+static void prepare_tls(DataDir dir)
+{
+    TlsDirectory tls;
+    if (!dir.size) return;
+    read_at(dir.rva, &tls, sizeof tls);
+    if (tls.end < tls.start) die("corrupt .exe: thread-local storage");
+    if (tls.zero_fill > 64 << 20) die("the thread-local storage is too large");
+
+    size_t size = tls.end - tls.start;
+    const void *template = size ? at_address(tls.start, size) : image;
+    unsigned alignment = tls.flags >> 20 & 15;          /* 1 means 1 byte, 2 means 2, 3 means 4 */
+    if (alignment > 14) die("corrupt .exe: thread-local storage");
+    size_t unit = alignment > 5 ? (size_t)1 << (alignment - 1) : 16;
+    if (posix_memalign(&tls_block, unit, size + tls.zero_fill + 1)) die("out of memory");
+    memcpy(tls_block, template, size);
+    memset((char *)tls_block + size, 0, tls.zero_fill + 1);
+
+    /* The program reads its place in the array from here. Ours is always the first. */
+    memset(at_address(tls.index, 4), 0, 4);
+    tls_callbacks = tls.callbacks;
+    TRACE("thread-local storage: %zu bytes, and %u of zeros\n", size, tls.zero_fill);
+}
+
+void **tls_blocks(void) { return tls_block ? &tls_block : NULL; }
+
+void run_tls_callbacks(uint32_t reason)
+{
+    if (!tls_callbacks) return;
+    for (uint64_t p = tls_callbacks; ; p += 8) {        /* the list ends with a 0 */
+        uint64_t address;
+        memcpy(&address, at_address(p, 8), 8);
+        if (!address) return;
+        TRACE("TLS callback %p, reason %u\n", (void *)address, reason);
+        ((TlsCallback)at_address(address, 1))(image, reason, NULL);
+    }
+}
+
 /* Step 5. Set permissions: code can run, data cannot. */
 static void protect_sections(const Section *sec, int num_sections)
 {
@@ -237,6 +297,7 @@ EntryPoint load_exe(const char *path, bool strict)
     free(file);
     relocate(opt.dirs[5], (uint64_t)image - opt.image_base);    /* step 3 */
     connect_imports(opt.dirs[1], strict);                       /* step 4 */
+    if (opt.num_dirs > 9) prepare_tls(opt.dirs[9]);
     protect_sections(sec, fh.num_sections);
     free(sec);
 

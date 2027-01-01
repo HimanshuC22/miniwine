@@ -119,6 +119,21 @@ check_run startup_info 0
 MINIWINE_TEST="some value" check_run environment 0
 MINIWINE_EMPTY="" check_run empty_variable 0
 check_reject "--strict without a program" --strict
+check_run tls 0
+check_run codepages 0
+check_run sync 0
+
+# Ordinary C programs, built with the normal C runtime.
+check_run crt/return7 7
+check_run crt/puts 0
+check_run crt/printf 0
+check_run crt/files 0
+check_run crt/argv 6 one "two words" "" 'say "hi"' 'C:\my dir\'
+check_run crt/exit_order 3
+check_run crt/abort 3
+check_run crt/strerror 0
+check_run crt/formats 0
+
 ulimit -c 0                     # the next test crashes on purpose: no core file
 check_run touch_reserved 139
 

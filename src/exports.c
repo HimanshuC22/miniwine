@@ -6,6 +6,7 @@
 #include <strings.h>
 
 #include "kernel32/kernel32.h"
+#include "msvcrt/msvcrt.h"
 
 /* Adding a Windows function ends with adding its row here. */
 typedef struct { const char *dll, *name; void *func; } Export;
@@ -49,10 +50,66 @@ static const Export exports[] = {
     { "kernel32.dll", "GetProcAddress", my_GetProcAddress },
     { "kernel32.dll", "LoadLibraryA", my_LoadLibraryA },
     { "kernel32.dll", "FreeLibrary", my_FreeLibrary },
+    { "kernel32.dll", "InitializeCriticalSection", my_InitializeCriticalSection },
+    { "kernel32.dll", "DeleteCriticalSection", my_DeleteCriticalSection },
+    { "kernel32.dll", "EnterCriticalSection", my_EnterCriticalSection },
+    { "kernel32.dll", "LeaveCriticalSection", my_LeaveCriticalSection },
+    { "kernel32.dll", "Sleep", my_Sleep },
+    { "kernel32.dll", "TlsGetValue", my_TlsGetValue },
+    { "kernel32.dll", "MultiByteToWideChar", my_MultiByteToWideChar },
+    { "kernel32.dll", "WideCharToMultiByte", my_WideCharToMultiByte },
+    { "kernel32.dll", "GetCPInfo", my_GetCPInfo },
+    { "kernel32.dll", "SetUnhandledExceptionFilter", my_SetUnhandledExceptionFilter },
     { "kernel32.dll", "ExitProcess",  my_ExitProcess },
     { "kernel32.dll", "GetLastError", my_GetLastError },
     { "kernel32.dll", "SetLastError", my_SetLastError },
     { "kernel32.dll", "GetCurrentThreadId", my_GetCurrentThreadId },
+
+    { "msvcrt.dll", "__getmainargs", my___getmainargs },
+    { "msvcrt.dll", "__set_app_type", my___set_app_type },
+    { "msvcrt.dll", "__setusermatherr", my___setusermatherr },
+    { "msvcrt.dll", "_initterm", my__initterm },
+    { "msvcrt.dll", "_amsg_exit", my__amsg_exit },
+    { "msvcrt.dll", "atexit", my_atexit },
+    { "msvcrt.dll", "_cexit", my__cexit },
+    { "msvcrt.dll", "exit", my_exit },
+    { "msvcrt.dll", "abort", my_abort },
+    { "msvcrt.dll", "signal", my_signal },
+    { "msvcrt.dll", "_lock", my__lock },
+    { "msvcrt.dll", "_unlock", my__unlock },
+    { "msvcrt.dll", "__iob_func", my___iob_func },
+    { "msvcrt.dll", "fopen", my_fopen },
+    { "msvcrt.dll", "fclose", my_fclose },
+    { "msvcrt.dll", "fflush", my_fflush },
+    { "msvcrt.dll", "setvbuf", my_setvbuf },
+    { "msvcrt.dll", "fgets", my_fgets },
+    { "msvcrt.dll", "fputc", my_fputc },
+    { "msvcrt.dll", "fputs", my_fputs },
+    { "msvcrt.dll", "fwrite", my_fwrite },
+    { "msvcrt.dll", "putchar", my_putchar },
+    { "msvcrt.dll", "puts", my_puts },
+    { "msvcrt.dll", "printf", my_printf },
+    { "msvcrt.dll", "fprintf", my_fprintf },
+    { "msvcrt.dll", "vfprintf", my_vfprintf },
+    { "msvcrt.dll", "remove", my_remove },
+    { "msvcrt.dll", "_errno", my__errno },
+    { "msvcrt.dll", "strerror", my_strerror },
+    { "msvcrt.dll", "strlen", my_strlen },
+    { "msvcrt.dll", "wcslen", my_wcslen },
+    { "msvcrt.dll", "strncmp", my_strncmp },
+    { "msvcrt.dll", "memcpy", my_memcpy },
+    { "msvcrt.dll", "malloc", my_malloc },
+    { "msvcrt.dll", "calloc", my_calloc },
+    { "msvcrt.dll", "free", my_free },
+    { "msvcrt.dll", "localeconv", my_localeconv },
+    { "msvcrt.dll", "___lc_codepage_func", my____lc_codepage_func },
+    { "msvcrt.dll", "___mb_cur_max_func", my____mb_cur_max_func },
+    { "msvcrt.dll", "__C_specific_handler", my___C_specific_handler },
+
+    /* Variables. The program gets the address, just as for a function. */
+    { "msvcrt.dll", "_fmode", &my__fmode },
+    { "msvcrt.dll", "_commode", &my__commode },
+    { "msvcrt.dll", "__initenv", &my___initenv },
 };
 
 void *find_export(const char *dll, const char *name)

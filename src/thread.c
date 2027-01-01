@@ -8,6 +8,8 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "pe.h"
+
 /* Compiled programs contain these offsets as plain numbers, so a mistake here
  * would silently hand them the wrong field. */
 _Static_assert(offsetof(Peb, image_base) == 0x10, "PEB image base");
@@ -51,6 +53,7 @@ void setup_thread(void *image_base)
     teb->self = teb;
     teb->process_id = (uint64_t)getpid();
     teb->thread_id = (uint64_t)gettid();
+    teb->tls_array = tls_blocks();
     teb->peb = peb;
 
     /* glibc keeps its own thread data behind fs, so gs is free for us. */
