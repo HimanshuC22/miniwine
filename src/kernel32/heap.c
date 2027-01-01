@@ -52,6 +52,14 @@ static bool has_room(const Heap *heap, uint64_t old_size, uint64_t new_size)
     return !heap->maximum || new_size <= heap->maximum - (heap->used - old_size);
 }
 
+/* Microsoft's pages say that HeapAlloc and HeapReAlloc never set the last error, but
+ * real Windows does, so we do too. tests/heap_errors.c shows what it sets. */
+static void *out_of_memory(void)
+{
+    fail(ERROR_NOT_ENOUGH_MEMORY);
+    return NULL;
+}
+
 WINAPI void *my_GetProcessHeap(void)
 {
     TRACE("GetProcessHeap()\n");
@@ -64,25 +72,21 @@ WINAPI void *my_HeapCreate(uint32_t flags, uint64_t initial, uint64_t maximum)
     (void)initial;                  /* only says how much to prepare in advance */
     check_flags(flags, NO_SERIALIZE, "HeapCreate");
     Heap *heap = malloc(sizeof *heap);
-    if (!heap) {
-        fail(ERROR_NOT_ENOUGH_MEMORY);
-        return NULL;
-    }
+    if (!heap) return out_of_memory();
     *heap = (Heap){ process_heap.next, 0, maximum };
     process_heap.next = heap;
     return heap;
 }
 
-/* As documented, HeapAlloc, HeapReAlloc and HeapSize never set the last error. */
 WINAPI void *my_HeapAlloc(void *handle, uint32_t flags, uint64_t size)
 {
     TRACE("HeapAlloc(%p, flags=0x%x, %llu)\n", handle, flags, (unsigned long long)size);
     Heap *heap = check_heap(handle, "HeapAlloc");
     check_flags(flags, NO_SERIALIZE | ZERO_MEMORY, "HeapAlloc");
-    if (!has_room(heap, 0, size)) return NULL;
+    if (!has_room(heap, 0, size)) return out_of_memory();
     Header *header = flags & ZERO_MEMORY ? calloc(1, sizeof *header + size)
                                          : malloc(sizeof *header + size);
-    if (!header) return NULL;
+    if (!header) return out_of_memory();
     *header = (Header){ size, heap };
     heap->used += size;
     return header + 1;
@@ -93,17 +97,20 @@ WINAPI void *my_HeapReAlloc(void *handle, uint32_t flags, void *block, uint64_t 
     TRACE("HeapReAlloc(%p, flags=0x%x, %p, %llu)\n", handle, flags, block, (unsigned long long)size);
     Heap *heap = check_heap(handle, "HeapReAlloc");
     check_flags(flags, NO_SERIALIZE | ZERO_MEMORY | IN_PLACE_ONLY, "HeapReAlloc");
-    if (!block) return NULL;
+    if (!block) {
+        fail(0);                    /* odd, but it is what Windows does */
+        return NULL;
+    }
     Header *header = check_block(heap, block, "HeapReAlloc");
     uint64_t old_size = header->size;
-    if (!has_room(heap, old_size, size)) return NULL;
+    if (!has_room(heap, old_size, size)) return out_of_memory();
 
     if (flags & IN_PLACE_ONLY) {
         /* realloc may move the block, so the only safe change is to use less of it. */
-        if (size > old_size) return NULL;
+        if (size > old_size) return out_of_memory();
     } else {
         header = realloc(header, sizeof *header + size);
-        if (!header) return NULL;
+        if (!header) return out_of_memory();
     }
     if (flags & ZERO_MEMORY && size > old_size)
         memset((char *)(header + 1) + old_size, 0, size - old_size);

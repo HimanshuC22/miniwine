@@ -1,7 +1,7 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 alloc: worked, last error 1234
-alloc far too much: failed, last error 1234
-realloc far too much: failed, last error 1234
-realloc nothing: failed, last error 1234
-alloc from a full heap: failed, last error 1234
+alloc far too much: failed, last error 8
+realloc far too much: failed, last error 8
+realloc nothing: failed, last error 0
+alloc from a full heap: failed, last error 8
 free nothing: worked, last error 1234

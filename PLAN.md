@@ -9,7 +9,7 @@
 | M1 | Tidy structure, late failure for missing functions | Done, tested on Fedora 45, including `make asan` |
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
-| M4 | Memory | Done, tested on Fedora 45. `memory` and `memory_errors` match real Windows. Still to do: recheck `heap`, which differed |
+| M4 | Memory | Done, tested on Fedora 45. Its tests match real Windows |
 | M5 | Arguments, modules | Next |
 | M6 | Ordinary C programs | |
 | M7 | A simple window | |

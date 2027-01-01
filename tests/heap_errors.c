@@ -1,6 +1,6 @@
 /* Prints the last error after each heap failure. Microsoft's pages say HeapAlloc,
- * HeapReAlloc and HeapSize never set it, but check 14 of an earlier heap.exe, which
- * included this, failed on real Windows. 1234 means that it was left alone. */
+ * HeapReAlloc and HeapSize never set it, but real Windows does for the first two.
+ * 1234 means that it was left alone. */
 #include "print.h"
 
 static void show(const char *label, BOOL worked)
