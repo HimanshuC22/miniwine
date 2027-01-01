@@ -8,7 +8,7 @@ static void print(const char *text)
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), text, length, &written, NULL);
 }
 
-static void print_number(DWORD n)
+__attribute__((unused)) static void print_number(DWORD n)
 {
     char digits[11];
     int i = 10;

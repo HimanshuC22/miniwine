@@ -7,6 +7,14 @@
 /* console.c */
 WINAPI void *my_GetStdHandle(uint32_t which);
 
+/* environment.c */
+WINAPI const char *my_GetCommandLineA(void);
+WINAPI const uint16_t *my_GetCommandLineW(void);
+WINAPI uint32_t my_GetEnvironmentVariableA(const char *name, char *buf, uint32_t size);
+WINAPI uint32_t my_GetEnvironmentVariableW(const uint16_t *name, uint16_t *buf, uint32_t size);
+WINAPI void my_GetStartupInfoA(void *out);
+WINAPI void my_GetStartupInfoW(void *out);
+
 /* error.c */
 enum {
     ERROR_INVALID_FUNCTION    = 1,
@@ -24,8 +32,13 @@ enum {
     ERROR_BROKEN_PIPE         = 109,
     ERROR_DISK_FULL           = 112,
     ERROR_INVALID_NAME        = 123,
+    ERROR_INSUFFICIENT_BUFFER = 122,
+    ERROR_MOD_NOT_FOUND       = 126,
+    ERROR_PROC_NOT_FOUND      = 127,
     ERROR_NEGATIVE_SEEK       = 131,
+    ERROR_INVALID_ORDINAL     = 182,
     ERROR_ALREADY_EXISTS      = 183,
+    ERROR_ENVVAR_NOT_FOUND    = 203,
     ERROR_FILENAME_EXCED_RANGE = 206,
     ERROR_INVALID_ADDRESS     = 487,
     ERROR_NOACCESS            = 998,
@@ -76,6 +89,15 @@ WINAPI int32_t my_VirtualFree(void *wanted, uint64_t size, uint32_t type);
 WINAPI int32_t my_VirtualProtect(void *address, uint64_t size, uint32_t protection, uint32_t *old);
 WINAPI uint64_t my_VirtualQuery(const void *wanted, void *out, uint64_t length);
 WINAPI void my_GetSystemInfo(void *out);
+
+/* module.c */
+WINAPI void *my_GetModuleHandleA(const char *name);
+WINAPI void *my_GetModuleHandleW(const uint16_t *name);
+WINAPI uint32_t my_GetModuleFileNameA(void *handle, char *buf, uint32_t size);
+WINAPI uint32_t my_GetModuleFileNameW(void *handle, uint16_t *buf, uint32_t size);
+WINAPI void *my_GetProcAddress(void *handle, const char *name);
+WINAPI void *my_LoadLibraryA(const char *name);
+WINAPI int32_t my_FreeLibrary(void *handle);
 
 /* process.c */
 WINAPI void my_ExitProcess(uint32_t code);

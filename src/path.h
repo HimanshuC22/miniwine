@@ -16,4 +16,8 @@
  * This prevents accidents. It is not security: see the README. */
 uint32_t linux_path(const char *windows_path, bool folder_ok, char out[PATH_MAX]);
 
+/* Writes where drive C is to out, without creating it. Returns false if neither
+ * MINIWINE_PREFIX nor HOME is set, or the path is too long. */
+bool drive_c_path(char out[PATH_MAX]);
+
 #endif

@@ -1,11 +1,13 @@
-/* Linux-side tests for text and path conversion, and for the heap. These take untrusted input, so
+/* Linux-side tests for text and path conversion, the heap and joining arguments. These take untrusted input, so
  * `make asan` runs them too. */
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
 #include "kernel32/kernel32.h"
+#include "../quoting_cases.h"
 #include "path.h"
+#include "startup.h"
 #include "text.h"
 
 int trace;
@@ -105,6 +107,23 @@ int main(void)
     report(p && p[9] == 'x' && !p[10] && !p[99], "heap block grows and is zeroed");
     p = my_HeapReAlloc(heap, 0, p, 3);
     report(my_HeapSize(heap, 0, p) == 3 && my_HeapFree(heap, 0, p), "heap block shrinks");
+
+    static const char *good[] = { "", "abc", "\u00e9\u20ac", "\U0001F600x", "\U0010FFFF" };
+    for (int i = 0; i < 5; i++) {
+        uint16_t *wide = utf8_to_utf16(good[i]);
+        report(wide && utf16_to_utf8(wide, out, sizeof out) && !strcmp(out, good[i]), "text there and back");
+        free(wide);
+    }
+    static const char *bad[] = { "\x80", "\xC3", "\xE2\x82", "a\xC0\x80", "\xED\xA0\x80",
+                                 "\xF4\x90\x80\x80", "\xFF", "\xC3(" };
+    for (int i = 0; i < 8; i++) report(!utf8_to_utf16(bad[i]), "invalid UTF-8 is refused");
+
+    for (size_t i = 0; i < QUOTING_CASES; i++) {
+        char *joined = join_arguments("C:\\my app.exe", quoting_cases[i].args);
+        report(!strncmp(joined, "\"C:\\my app.exe\" ", 16) &&
+               !strcmp(joined + 16, quoting_cases[i].joined), quoting_cases[i].joined);
+        free(joined);
+    }
 
     return failed != 0;
 }

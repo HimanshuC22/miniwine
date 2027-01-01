@@ -16,6 +16,7 @@
 
 #include "exports.h"
 #include "pe.h"
+#include "startup.h"
 #include "thread.h"
 #include "win.h"
 
@@ -33,11 +34,13 @@ int main(int argc, char **argv)
         list_exports();
         return 0;
     }
-    bool strict = argc == 3 && !strcmp(argv[1], "--strict");
-    if (argc != 2 && !strict) die("usage: ./loader [--strict] program.exe, or ./loader --list-exports");
+    bool strict = argc > 1 && !strcmp(argv[1], "--strict");
+    char **program = argv + (strict ? 2 : 1);       /* its name, then its arguments */
+    if (!*program) die("usage: ./loader [--strict] program.exe [arguments], or ./loader --list-exports");
     trace = getenv("MINIWINE_TRACE") != NULL;
 
-    EntryPoint entry = load_exe(argv[argc - 1], strict);
+    EntryPoint entry = load_exe(*program, strict);
+    setup_startup(*program, program + 1);
     setup_thread(loaded_image());
     TRACE("jumping to entry point %p\n", (void *)entry);
     entry();

@@ -1,0 +1,15 @@
+# UNVERIFIED
+handle of a missing DLL: failed, error 126
+handle of an empty name: failed, error 126
+handle of kernel32 with a final dot: failed, error 126
+load a missing DLL: failed, error 126
+load an empty name: failed, error 87
+load NULL: failed, error 87
+missing function: failed, error 127
+missing number: failed, error 182
+function of the program: failed, error 127
+function of a bad handle: failed, error 126
+free NULL: failed, error 126
+free a bad handle: failed, error 126
+name of a bad handle: failed, error 126
+name with size 0: failed, error 122

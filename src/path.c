@@ -74,16 +74,28 @@ static uint32_t split(const char *path, Part *parts, size_t *count)
     return 0;
 }
 
-/* Writes <prefix>/drive_c to out, creating it if needed. */
-static void find_drive_c(char out[PATH_MAX])
+/* Writes the prefix, the folder that holds drive_c, to out. */
+static bool prefix_path(char out[PATH_MAX])
 {
     const char *prefix = getenv("MINIWINE_PREFIX"), *home = getenv("HOME");
     int n;
     if (prefix && *prefix) n = snprintf(out, PATH_MAX, "%s", prefix);
     else if (home && *home) n = snprintf(out, PATH_MAX, "%s/.miniwine", home);
-    else die("set MINIWINE_PREFIX or HOME, to say where drive C is");
+    else return false;
+    return n > 0 && (size_t)n + sizeof "/drive_c" <= PATH_MAX;
+}
 
-    if (n < 0 || (size_t)n + sizeof "/drive_c" > PATH_MAX) die("the path to drive C is too long");
+bool drive_c_path(char out[PATH_MAX])
+{
+    if (!prefix_path(out)) return false;
+    strcat(out, "/drive_c");
+    return true;
+}
+
+/* Writes <prefix>/drive_c to out, creating it if needed. */
+static void find_drive_c(char out[PATH_MAX])
+{
+    if (!prefix_path(out)) die("cannot tell where drive C is: set MINIWINE_PREFIX or HOME to a usable path");
     bool ok = !mkdir(out, 0777) || errno == EEXIST;
     strcat(out, "/drive_c");
     ok = ok && (!mkdir(out, 0777) || errno == EEXIST);

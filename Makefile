@@ -20,7 +20,7 @@ run: all
 	./loader tests/hello.exe; echo "exit code: $$?"
 
 # The parts that can be tested without a .exe.
-UNIT     = tests/native/unit.c src/text.c src/path.c src/kernel32/error.c src/kernel32/heap.c
+UNIT     = tests/native/unit.c src/text.c src/path.c src/startup.c src/kernel32/error.c src/kernel32/heap.c
 
 build/unit: $(UNIT) $(HEADERS)
 	mkdir -p $(@D)
@@ -44,8 +44,14 @@ build/asan/unit: $(UNIT) $(HEADERS)
 	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ $(UNIT)
 
+# Programs to copy to real Windows, for checks that miniwine cannot run itself.
+windows: all
+	mkdir -p build/windows
+	$(MINGW) -Wall -Wextra -O1 -o build/windows/startup.exe tests/windows/startup.c
+	cp tests/*.exe build/windows/
+
 clean:
 	rm -f loader $(TESTS)
 	rm -rf build
 
-.PHONY: all run test asan clean
+.PHONY: all run test asan windows clean

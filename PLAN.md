@@ -10,8 +10,8 @@
 | M2 | Thread and process blocks, last error | Done, tested on Fedora 45 |
 | M3 | Handles and files | Done, tested on Fedora 45. `files` and `create_modes` match real Windows |
 | M4 | Memory | Done, tested on Fedora 45. Its tests match real Windows |
-| M5 | Arguments, modules | Next |
-| M6 | Ordinary C programs | |
+| M5 | Arguments, modules | Done, tested on Fedora 45. Still to do: compare results with real Windows |
+| M6 | Ordinary C programs | Next |
 | M7 | A simple window | |
 
 ## Known limits of the current code
@@ -28,6 +28,10 @@
 - Writable pages of the `.exe` are reported as read-write. Windows reports them as write-copy until they are first written.
 - A wrong heap handle, or freeing a block twice, usually stops the program with a message. Windows may carry on with a damaged heap.
 - There is no `HeapDestroy`.
+- If the `.exe` is not inside `drive_c`, it has no real Windows path. It is told `C:\name.exe`, with a warning.
+- `LoadLibrary` finds only the DLLs built into miniwine, and `GetProcAddress` cannot look functions up by number or in the `.exe` itself.
+- Environment variables are passed on as Linux has them, so `PATH` uses `:` and Linux folders.
+- Text for the `A` functions is ASCII. Other characters become `?`, with a warning.
 - `CreateFile` accepts only generic read and write access, and cannot open folders.
 - The thread and process blocks hold only the fields listed in M2. Other fields read as zero, and the TLS array is NULL until M6.
 

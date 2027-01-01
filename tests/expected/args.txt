@@ -1,0 +1,2 @@
+# tests/windows/startup.c checks these rules on real Windows.
+[one "two words" "" "say \"hi\"" C:\dir\ "C:\my dir\\"]

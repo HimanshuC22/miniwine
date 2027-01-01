@@ -36,6 +36,19 @@ static const Export exports[] = {
     { "kernel32.dll", "HeapReAlloc", my_HeapReAlloc },
     { "kernel32.dll", "HeapFree", my_HeapFree },
     { "kernel32.dll", "HeapSize", my_HeapSize },
+    { "kernel32.dll", "GetCommandLineA", my_GetCommandLineA },
+    { "kernel32.dll", "GetCommandLineW", my_GetCommandLineW },
+    { "kernel32.dll", "GetEnvironmentVariableA", my_GetEnvironmentVariableA },
+    { "kernel32.dll", "GetEnvironmentVariableW", my_GetEnvironmentVariableW },
+    { "kernel32.dll", "GetStartupInfoA", my_GetStartupInfoA },
+    { "kernel32.dll", "GetStartupInfoW", my_GetStartupInfoW },
+    { "kernel32.dll", "GetModuleHandleA", my_GetModuleHandleA },
+    { "kernel32.dll", "GetModuleHandleW", my_GetModuleHandleW },
+    { "kernel32.dll", "GetModuleFileNameA", my_GetModuleFileNameA },
+    { "kernel32.dll", "GetModuleFileNameW", my_GetModuleFileNameW },
+    { "kernel32.dll", "GetProcAddress", my_GetProcAddress },
+    { "kernel32.dll", "LoadLibraryA", my_LoadLibraryA },
+    { "kernel32.dll", "FreeLibrary", my_FreeLibrary },
     { "kernel32.dll", "ExitProcess",  my_ExitProcess },
     { "kernel32.dll", "GetLastError", my_GetLastError },
     { "kernel32.dll", "SetLastError", my_SetLastError },
@@ -48,6 +61,13 @@ void *find_export(const char *dll, const char *name)
         if (!strcasecmp(exports[i].dll, dll) && !strcmp(exports[i].name, name))
             return exports[i].func;
     return NULL;
+}
+
+bool have_dll(const char *dll)
+{
+    for (size_t i = 0; i < sizeof exports / sizeof *exports; i++)
+        if (!strcasecmp(exports[i].dll, dll)) return true;
+    return false;
 }
 
 static int compare_exports(const void *a, const void *b)

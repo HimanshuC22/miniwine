@@ -20,11 +20,12 @@ export ASAN_OPTIONS=exitcode=99:detect_leaks=0 UBSAN_OPTIONS=exitcode=99
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1: $2"; failed=$((failed + 1)); }
 
-# check_run NAME CODE: the program must print exactly tests/expected/NAME.txt
+# check_run NAME CODE ARGS...: the program, given ARGS, must print exactly tests/expected/NAME.txt
 # (after its first line, which says where the result came from) and exit with CODE.
 check_run() {
     local name=$1 want=$2 code
-    timeout 10 "$loader" "tests/$name.exe" > "$tmp/out" 2> "$tmp/err"
+    shift 2
+    timeout 10 "$loader" "tests/$name.exe" "$@" > "$tmp/out" 2> "$tmp/err"
     code=$?
     tail -n +2 "tests/expected/$name.txt" > "$tmp/want"
     if [ "$code" -ne "$want" ]; then
@@ -111,6 +112,11 @@ check_run memory 0
 check_run memory_errors 0
 check_run heap 0
 check_run heap_errors 0
+check_run args 0 one "two words" "" 'say "hi"' 'C:\dir\' 'C:\my dir\'
+check_run modules 0
+check_run module_errors 0
+MINIWINE_TEST="some value" check_run environment 0
+check_reject "--strict without a program" --strict
 ulimit -c 0                     # the next test crashes on purpose: no core file
 check_run touch_reserved 139
 

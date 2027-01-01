@@ -10,4 +10,14 @@
  * not fit in size bytes, including the final zero. */
 bool utf16_to_utf8(const uint16_t *in, char *out, size_t size);
 
+/* Converts the other way. The caller frees the result. Returns NULL if the text is not
+ * valid UTF-8. */
+uint16_t *utf8_to_utf16(const char *in);
+
+/* Makes a copy for functions ending in A, which the caller frees. We treat their text
+ * as ASCII. Anything else becomes a question mark, with a warning. */
+char *ascii_copy(const uint16_t *in);
+
+size_t utf16_length(const uint16_t *text);
+
 #endif
