@@ -47,15 +47,25 @@ void start(void)
     CHECK(13, !MultiByteToWideChar(CP_UTF8, 0, "abc", -1, w, 3) && GetLastError() == ERROR_INSUFFICIENT_BUFFER);
     CHECK(14, !WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 3, NULL, NULL) && GetLastError() == ERROR_INSUFFICIENT_BUFFER);
     CHECK(15, !MultiByteToWideChar(CP_UTF8, 0, "abc", 0, w, 20) && GetLastError() == ERROR_INVALID_PARAMETER);
-    CHECK(16, !WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 20, NULL, &used) && GetLastError() == ERROR_INVALID_PARAMETER);
+    /* Microsoft's page says UTF-8 does not allow the last argument, but Windows does. */
+    used = TRUE;
+    CHECK(16, WideCharToMultiByte(CP_UTF8, 0, L"abc", -1, a, 20, NULL, &used) == 4);
+    CHECK(17, !used);
 
     /* ASCII is the same in the PC's own code page, whichever that is. */
-    CHECK(17, MultiByteToWideChar(CP_ACP, 0, "abc", -1, w, 20) == 4 && w[0] == 'a' && w[3] == 0);
+    CHECK(18, MultiByteToWideChar(CP_ACP, 0, "abc", -1, w, 20) == 4);
+    CHECK(19, w[0] == 'a');
+    CHECK(20, w[3] == 0);
     used = TRUE;
-    CHECK(18, WideCharToMultiByte(CP_ACP, 0, L"abc", -1, a, 20, NULL, &used) == 4 && a[2] == 'c' && !used);
+    CHECK(21, WideCharToMultiByte(CP_ACP, 0, L"abc", -1, a, 20, NULL, &used) == 4);
+    CHECK(22, a[2] == 'c');
+    CHECK(23, !used);
 
-    CHECK(19, GetCPInfo(CP_UTF8, &info) && info.MaxCharSize == 4 && !info.LeadByte[0]);
-    CHECK(20, info.DefaultChar[0] == '?');
-    CHECK(21, !GetCPInfo(12345, &info) && GetLastError() == ERROR_INVALID_PARAMETER);
+    CHECK(24, GetCPInfo(CP_UTF8, &info));
+    CHECK(25, info.MaxCharSize == 4);
+    CHECK(26, !info.LeadByte[0]);
+    CHECK(27, info.DefaultChar[0] == '?');
+    CHECK(28, !GetCPInfo(12345, &info));
+    CHECK(29, GetLastError() == ERROR_INVALID_PARAMETER);
     ExitProcess(0);
 }

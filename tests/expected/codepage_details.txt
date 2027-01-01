@@ -1,0 +1,9 @@
+# UNVERIFIED
+accent, precomposed: 233 0
+accent, composite: 233 0
+letter and accent, precomposed: 101 769 0
+control character, glyphs: 1 0
+invalid byte, precomposed: 65533 0
+valid text: 97 98 99 0, replaced 0
+half a pair, no replacement: 239 191 189 0, replaced 1
+half a pair, replacement: 239 191 189 0, replaced 1

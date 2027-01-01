@@ -1,15 +1,15 @@
-# UNVERIFIED
+# Checked on Windows 10.0.26300.10253, 1 January 2027
 decode UTF-8, no flags: returned 4, last error 1234
-decode UTF-8, precomposed: returned 0, last error 1004
-decode UTF-8, composite: returned 0, last error 1004
-decode UTF-8, glyphs: returned 0, last error 1004
+decode UTF-8, precomposed: returned 4, last error 1234
+decode UTF-8, composite: returned 4, last error 1234
+decode UTF-8, glyphs: returned 4, last error 1234
 decode UTF-8, unknown flag: returned 0, last error 1004
 decode own code page, unknown flag: returned 0, last error 1004
-encode UTF-8, no best fit: returned 0, last error 1004
+encode UTF-8, no best fit: returned 4, last error 1234
 encode UTF-8, unknown flag: returned 0, last error 1004
 encode own code page, unknown flag: returned 0, last error 1004
 encode own code page, invalid check: returned 0, last error 1004
-encode UTF-8, replacement: returned 0, last error 87
-encode UTF-8, replaced: returned 0, last error 87
+encode UTF-8, replacement: returned 4, last error 1234
+encode UTF-8, replaced: returned 4, last error 1234
 decode unknown code page: returned 0, last error 87
 information on unknown code page: returned 0, last error 87

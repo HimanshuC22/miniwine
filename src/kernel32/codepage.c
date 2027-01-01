@@ -8,7 +8,11 @@
 #include "text.h"
 
 enum { CP_ACP = 0, CP_OEM = 1, CP_THREAD = 3, CP_ASCII = 20127, CP_UTF8 = 65001 };
-enum { MB_PRECOMPOSED = 1, MB_ERR_INVALID = 8, WC_ERR_INVALID = 0x80, WC_NO_BEST_FIT = 0x400 };
+/* Microsoft's pages say UTF-8 allows only the two ERR_INVALID flags and no replacement
+ * arguments. Real Windows accepts more, so we do too. That they change nothing in the
+ * converted text is a guess, which tests/codepage_details.c is there to check. */
+enum { MB_PRECOMPOSED = 1, MB_COMPOSITE = 2, MB_GLYPHS = 4, MB_ERR_INVALID = 8,
+       WC_ERR_INVALID = 0x80, WC_NO_BEST_FIT = 0x400 };
 
 /* Returns false, with the last error set, if we do not have the code page. */
 static bool known_code_page(uint32_t page)
@@ -25,7 +29,8 @@ WINAPI int32_t my_MultiByteToWideChar(uint32_t page, uint32_t flags, const char 
     bool utf8 = page == CP_UTF8;
     if (!known_code_page(page)) return 0;
     if (!in || !length || length < -1 || size < 0 || (size && !out)) return fail(ERROR_INVALID_PARAMETER);
-    if (flags & ~(uint32_t)(utf8 ? MB_ERR_INVALID : MB_ERR_INVALID | MB_PRECOMPOSED)) return fail(ERROR_INVALID_FLAGS);
+    if (flags & ~(uint32_t)(utf8 ? MB_ERR_INVALID | MB_PRECOMPOSED | MB_COMPOSITE | MB_GLYPHS
+                                 : MB_ERR_INVALID | MB_PRECOMPOSED)) return fail(ERROR_INVALID_FLAGS);
 
     const char *end = in + (length < 0 ? strlen(in) + 1 : (size_t)length);
     int32_t used = 0;
@@ -61,8 +66,7 @@ WINAPI int32_t my_WideCharToMultiByte(uint32_t page, uint32_t flags, const uint1
     bool utf8 = page == CP_UTF8;
     if (!known_code_page(page)) return 0;
     if (!in || !length || length < -1 || size < 0 || (size && !out)) return fail(ERROR_INVALID_PARAMETER);
-    if (utf8 && (replacement || replaced)) return fail(ERROR_INVALID_PARAMETER);
-    if (flags & ~(uint32_t)(utf8 ? WC_ERR_INVALID : WC_NO_BEST_FIT)) return fail(ERROR_INVALID_FLAGS);
+    if (flags & ~(uint32_t)(utf8 ? WC_ERR_INVALID | WC_NO_BEST_FIT : WC_NO_BEST_FIT)) return fail(ERROR_INVALID_FLAGS);
 
     const uint16_t *end = in + (length < 0 ? utf16_length(in) + 1 : (size_t)length);
     int32_t used = 0;
@@ -72,6 +76,7 @@ WINAPI int32_t my_WideCharToMultiByte(uint32_t page, uint32_t flags, const uint1
         if (!read_utf16(&in, end, &c)) {
             if (flags & WC_ERR_INVALID) return fail(ERROR_NO_UNICODE_TRANSLATION);
             c = 0xFFFD;
+            if (replaced) *replaced = 1;
         }
         if (!utf8 && c > 127) {
             fprintf(stderr, "miniwine: warning: WideCharToMultiByte: lost a non-ASCII character in code page %u\n", page);
